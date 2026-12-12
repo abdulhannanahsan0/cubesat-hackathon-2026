@@ -1,0 +1,173 @@
+{
+  "RGB only": {
+    "accuracy": 0.8593,
+    "macro_f1": 0.4971,
+    "f1": {
+      "normal": 0.924,
+      "dry/warm": 0.434,
+      "burned": 0.604,
+      "burning": 0.027
+    },
+    "recall": {
+      "normal": 0.862,
+      "dry/warm": 0.775,
+      "burned": 0.83,
+      "burning": 0.911
+    },
+    "confusion": [
+      [
+        30411,
+        1430,
+        661,
+        2789
+      ],
+      [
+        106,
+        622,
+        5,
+        70
+      ],
+      [
+        12,
+        14,
+        602,
+        97
+      ],
+      [
+        3,
+        0,
+        1,
+        41
+      ]
+    ],
+    "ms_per_capture": 0.547
+  },
+  "Thermal only": {
+    "accuracy": 0.9355,
+    "macro_f1": 0.7161,
+    "f1": {
+      "normal": 0.972,
+      "dry/warm": 0.731,
+      "burned": 0.162,
+      "burning": 1.0
+    },
+    "recall": {
+      "normal": 0.951,
+      "dry/warm": 0.806,
+      "burned": 0.309,
+      "burning": 1.0
+    },
+    "confusion": [
+      [
+        33572,
+        54,
+        1665,
+        0
+      ],
+      [
+        5,
+        647,
+        151,
+        0
+      ],
+      [
+        234,
+        267,
+        224,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        45
+      ]
+    ],
+    "ms_per_capture": 0.223
+  },
+  "RGB + thermal (feature fusion)": {
+    "accuracy": 0.9686,
+    "macro_f1": 0.8519,
+    "f1": {
+      "normal": 0.984,
+      "dry/warm": 0.675,
+      "burned": 0.749,
+      "burning": 1.0
+    },
+    "recall": {
+      "normal": 0.97,
+      "dry/warm": 0.956,
+      "burned": 0.935,
+      "burning": 1.0
+    },
+    "confusion": [
+      [
+        34215,
+        675,
+        401,
+        0
+      ],
+      [
+        28,
+        768,
+        7,
+        0
+      ],
+      [
+        17,
+        30,
+        678,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        45
+      ]
+    ],
+    "ms_per_capture": 0.814
+  },
+  "Rule-based decision fusion": {
+    "accuracy": 0.9789,
+    "macro_f1": 0.8322,
+    "f1": {
+      "normal": 0.989,
+      "dry/warm": 0.699,
+      "burned": 0.641,
+      "burning": 1.0
+    },
+    "recall": {
+      "normal": 0.998,
+      "dry/warm": 0.563,
+      "burned": 0.494,
+      "burning": 1.0
+    },
+    "confusion": [
+      [
+        35232,
+        27,
+        32,
+        0
+      ],
+      [
+        349,
+        452,
+        2,
+        0
+      ],
+      [
+        355,
+        12,
+        358,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        45
+      ]
+    ]
+  }
+}

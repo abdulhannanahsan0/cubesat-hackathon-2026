@@ -1,0 +1,4 @@
+(sym_lib_table
+	(version 7)
+	(lib (name "CubeSat_3U_EM") (type "KiCad") (uri "${KIPRJMOD}/CubeSat_3U_EM.kicad_sym") (options "") (descr "CubeSat 3U EM Custom Parts"))
+)

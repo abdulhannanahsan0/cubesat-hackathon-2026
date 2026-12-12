@@ -1,0 +1,25 @@
+# Reference vectors for "cltu_cli verify sample_vectors.txt".
+# Each [section] is one vector. Use the same keys as the generator options.
+# Add the organizers' reference vectors here: give the input (data/packet/frame
+# plus any frame settings) and the expected output (expect_cltu, expect_frame, ...).
+
+[Worked example: frame to CLTU without randomization]
+frame = 1A 2B 3C 4D 5E 6F 70 81 92 A3
+randomize = false
+expect_cltu = EB 90 1A 2B 3C 4D 5E 6F 70 A0 81 92 A3 55 55 55 55 6A C5 C5 C5 C5 C5 C5 C5 79
+
+[Frame header packing, hand calculated]
+packet = AA BB CC
+bypass = true
+scid = 0x123
+vcid = 5
+fseq = 7
+segment = false
+fecf = false
+randomize = false
+expect_frame = 21 23 14 07 07 AA BB CC
+
+[TC randomizer sequence on an all-zero frame (CCSDS 231.0-B-4 section 6)]
+frame = 00 00 00 00 00 00 00
+randomize = true
+expect_randomized = FF 39 9E 5A 68 E9 06

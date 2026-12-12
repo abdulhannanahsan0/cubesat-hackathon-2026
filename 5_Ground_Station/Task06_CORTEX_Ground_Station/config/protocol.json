@@ -1,0 +1,56 @@
+{
+  "_comment": "CORTEX TCP/IP interface definition. The real CORTEX ICD is issued by the organisers; every value below is a PLACEHOLDER chosen to be easy to change. Update this file (framing, message codes, ports) to match the issued ICD — no source change is needed.",
+
+  "server": {"host": "127.0.0.1"},
+  "ports": {"control": 3000, "monitoring": 3001, "telecommand": 3002, "telemetry": 3003},
+  "response_timeout_s": 3.0,
+  "reconnect_s": 3.0,
+
+  "framing": {
+    "byte_order": "big",
+    "preamble": "499602D2",
+    "postamble": "B669FD2E",
+    "length_field_size": 4,
+    "length_counts": "total",
+    "type_field_size": 4,
+    "max_message_bytes": 65536
+  },
+
+  "messages": {
+    "ACK":               "0x00000001",
+    "NACK":              "0x00000002",
+    "CONTROL_SET":       "0x00000101",
+    "MONITOR_REQUEST":   "0x00000201",
+    "MONITOR_RESPONSE":  "0x00000202",
+    "TC_BD_SEGMENT":     "0x00000301",
+    "TC_TRANSFER_FRAME": "0x00000302",
+    "TC_CLTU":           "0x00000303",
+    "TM_START":          "0x00000401",
+    "TM_STOP":           "0x00000402",
+    "TM_FRAME":          "0x00000410"
+  },
+
+  "body_encoding": {
+    "CONTROL_SET": "json",
+    "MONITOR_REQUEST": "json",
+    "MONITOR_RESPONSE": "json",
+    "ACK": "json",
+    "NACK": "json",
+    "TC_BD_SEGMENT": "binary",
+    "TC_TRANSFER_FRAME": "binary",
+    "TC_CLTU": "binary",
+    "TM_START": "json",
+    "TM_STOP": "json",
+    "TM_FRAME": "binary"
+  },
+
+  "control_parameters": {
+    "_comment": "What the Control client lets the operator set; the mock server validates the same limits.",
+    "TM_BITRATE":      {"type": "int",   "min": 1200, "max": 2000000, "default": 9600, "unit": "bps"},
+    "TC_BITRATE":      {"type": "int",   "min": 100,  "max": 64000,   "default": 2000, "unit": "bps"},
+    "CARRIER_FREQ_HZ": {"type": "int",   "min": 400000000, "max": 2500000000, "default": 437500000, "unit": "Hz"},
+    "MODULATION":      {"type": "enum",  "values": ["BPSK", "QPSK", "GMSK", "FSK"], "default": "BPSK"},
+    "TM_FRAME_RATE_HZ":{"type": "float", "min": 0.1,  "max": 50,      "default": 2,    "unit": "Hz"},
+    "SPACECRAFT_ID":   {"type": "int",   "min": 0,    "max": 1023,    "default": 171}
+  }
+}

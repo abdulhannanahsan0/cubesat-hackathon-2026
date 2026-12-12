@@ -1,0 +1,36 @@
+========================================================================================
+   📖 GUIDE: thermal_analytics.py — MLX90640 Grid Analytics & Hotspot Detection
+   Module: sat_payload/imaging/thermal_analytics.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - MLX90640 thermal sensor say 768 temperature values (32x24 grid) milti hain.
+   - Ye module raw data par advanced spatial analytics execute karta ha:
+     1. `3x3 Median Filter`: Single-pixel electrical noise eliminate karta ha.
+     2. `Statistics`: $T_{min}, T_{max}, T_{mean}$, aur standard deviation $\sigma$ nikalta ha.
+     3. `Connected Component Clustering`: Isolated single pixel ko hotspot kehne ki bajaye genuine
+        thermal cluster ka centroid $(X_c, Y_c)$ aur cluster area (pixel count) find karta ha.
+     4. `Threshold Check`: Operator-defined threshold (e.g. $45.0^\circ\text{C}$) evaluate karta ha.
+     5. `Colormap Render`: JET colormap par crosshair aur temperature telemetry overlay karke high-res image banata ha.
+
+2. HANNAN (OBC TEAM) KE LIYE TELEMETRY FORMAT:
+   - Compact LoRa Packet:
+     `$TM_TH|MIN=22.4|MAX=48.7|AVG=29.8|HOTX=17|HOTY=9|HOTTEMP=48.7|STATUS=NORMAL*`
+   - Threshold Breach Alert (Event-Driven):
+     `$ALERT_TH|MAX=51.8|THRESH=45.0|HOT_X=14|HOT_Y=8|AREA=9|AUTOSAVED*`
+
+3. STANDALONE TEST:
+   ```bash
+   python -c "
+   import numpy as np
+   from imaging.thermal_analytics import ThermalAnalytics
+   ta = ThermalAnalytics({'imaging': {'thermal_demo_threshold_c': 40.0}})
+   grid = np.random.uniform(20.0, 30.0, (24, 32))
+   grid[10:13, 15:18] = 48.5  # Simulate a hotspot
+   res = ta.analyze_grid(grid)
+   print('Analytics Result:', res)
+   ta.render_colormap_image(grid, res, 'test_thermal.jpg')
+   print('Colormap rendered to test_thermal.jpg')
+   "
+   ```
+========================================================================================

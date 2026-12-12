@@ -1,0 +1,99 @@
+{
+  "mode": "video",
+  "policy": "shared",
+  "obc_view": [
+    {
+      "result": 0,
+      "bytes": 394476,
+      "replayed": 0,
+      "held_s": 8.05
+    },
+    {
+      "ack_state": 4,
+      "details": "STREAMED:96f@11.97fps|0KB|SAVED:LIVE_20261008_115143.mp4|CLIP_PUSHED"
+    }
+  ],
+  "pi_channel_history": [
+    {
+      "event": "request",
+      "kind": 2,
+      "granted": true,
+      "policy": 1,
+      "latency_s": 0.005
+    },
+    {
+      "event": "release",
+      "result": 0,
+      "bytes": 394476,
+      "held_s": 8.04
+    }
+  ],
+  "gds_chain": {
+    "state": "TMTC",
+    "plan": 1,
+    "fire_at": 1791442303.585209,
+    "delay_s": 3,
+    "mode": "video",
+    "fired_at": 1791442303.586048,
+    "policy": "SHARED",
+    "grant_s": 33,
+    "handover_at": 1791442303.5887747,
+    "replayed": 0,
+    "resumed_at": 1791442311.6332917,
+    "outage_s": 8.0
+  },
+  "gds_events": [
+    "IMAGING_SCHEDULED",
+    "IMAGING_FIRED",
+    "CHANNEL_HANDOVER",
+    "CHANNEL_RESUMED"
+  ],
+  "gds_latest_product": {
+    "name": "LIVE_20261008_115143.mp4",
+    "url": "/payload_images/LIVE_20261008_115143.mp4",
+    "meta": {
+      "instrument": "Optical Camera (live stream)",
+      "plan": "1",
+      "adcs_at_start": {
+        "plan": "1",
+        "adcs_t": 1791442303.585,
+        "q": [
+          0.265,
+          0.0593,
+          -0.0726,
+          -0.9597
+        ],
+        "rpy_deg": [
+          9.86,
+          4.32,
+          -148.76
+        ],
+        "gyro_dps": [
+          -0.55,
+          0.5,
+          6.0
+        ],
+        "att_valid": true,
+        "rates_valid": true,
+        "time_valid": true,
+        "payload_time": 1791442303.587
+      },
+      "stream": {
+        "frames": 96,
+        "bytes_sent": 0,
+        "clients": 0,
+        "ok": true,
+        "seconds": 8.02,
+        "fps": 11.97,
+        "camera": "synthetic",
+        "url": "http://10.202.31.118:8081/stream.mjpg"
+      },
+      "channel_policy": 1,
+      "captured_utc": "2026-10-08T06:51:51Z",
+      "filepath": "LIVE_20261008_115143.mp4",
+      "saved_timestamp": 1791442311.6270053,
+      "utc_datetime": "2026-10-08T06:51:51Z",
+      "ground_rx_utc": "2026-10-08T06:51:51.630+00:00"
+    }
+  }
+}

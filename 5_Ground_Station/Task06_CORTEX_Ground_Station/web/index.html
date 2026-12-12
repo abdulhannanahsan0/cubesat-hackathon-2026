@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RESOLVE MCC — CORTEX Ground Station</title>
+<style>
+:root{
+  --bg:#0b0f14; --panel:#111821; --panel-2:#16202b; --panel-3:#1c2834; --line:#233140; --line-2:#2c3d4f;
+  --ink:#e6edf3; --ink-2:#a9b6c3; --ink-3:#6f8193;
+  --ok:#2fbf71; --warn:#f2b233; --crit:#ff4d4f; --info:#4ea1ff; --stale:#7b8794; --violet:#a78bfa; --cyan:#22d3ee;
+  --x:#ff5f5f; --y:#3ddc84; --z:#4ea1ff;
+  --mono:ui-monospace,"JetBrains Mono","SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 var(--sans);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;cursor:pointer}
+.mono{font-family:var(--mono)}
+
+/* ---------------------------------------------------------------- top bar */
+#top{display:flex;align-items:stretch;gap:0;background:#0d141c;border-bottom:1px solid var(--line);min-height:54px;overflow-x:auto;flex:none}
+.tb{display:flex;flex-direction:column;justify-content:center;padding:6px 14px;border-right:1px solid var(--line);white-space:nowrap}
+.tb .k{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3)}
+.tb .v{font:600 15px var(--mono)}
+#brand .v{font:700 14px var(--sans);letter-spacing:.04em}
+#brand .k{color:var(--info)}
+.badge{display:inline-block;font:700 12px var(--mono);padding:2px 9px;border-radius:3px;border:1px solid currentColor}
+.b-ok{color:var(--ok)} .b-warn{color:var(--warn)} .b-crit{color:var(--crit)} .b-info{color:var(--info)} .b-stale{color:var(--stale)}
+.leds{display:flex;gap:10px;align-items:center}
+.led{display:flex;align-items:center;gap:5px;font:600 11px var(--mono);color:var(--ink-2)}
+.led i{width:9px;height:9px;border-radius:50%;background:var(--stale);box-shadow:0 0 0 1px #0006}
+.led.CONNECTED i{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.led.CONNECTING i{background:var(--warn)} .led.ERROR i{background:var(--crit)}
+.led.blink i{animation:bl .35s}
+@keyframes bl{0%{transform:scale(1.6)}100%{transform:scale(1)}}
+#alarmbox{cursor:pointer}
+#alarmbox.unack{animation:pulse 1s infinite}
+@keyframes pulse{50%{background:#3a1416}}
+.spacer{flex:1}
+
+/* ---------------------------------------------------------------- layout */
+#main{flex:1;display:flex;min-height:0}
+nav{width:168px;flex:none;background:#0d141c;border-right:1px solid var(--line);padding:8px 0;overflow-y:auto}
+nav button{display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:0;border-left:3px solid transparent;color:var(--ink-2);padding:9px 14px;font-size:13px}
+nav button:hover{background:var(--panel)}
+nav button[aria-selected=true]{color:var(--ink);background:var(--panel);border-left-color:var(--info)}
+nav .cnt{font:600 11px var(--mono);color:var(--crit)}
+nav .sep{height:1px;background:var(--line);margin:8px 12px}
+#content{flex:1;overflow:auto;padding:12px}
+section{display:none} section.on{display:block}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:10px}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c12{grid-column:span 12}
+@media (max-width:1100px){.c3,.c4,.c5,.c6,.c7,.c8{grid-column:span 12}}
+@media (max-width:700px){nav{width:auto;display:flex;overflow-x:auto;padding:0;border-right:0;border-bottom:1px solid var(--line)}#main{flex-direction:column}nav button{border-left:0;border-bottom:3px solid transparent;white-space:nowrap}nav button[aria-selected=true]{border-bottom-color:var(--info)}nav .sep{display:none}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:4px;display:flex;flex-direction:column;min-width:0}
+.ph{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--panel-2)}
+.ph h3{margin:0;font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-2);font-weight:600}
+.ph .sub{font-size:11px;color:var(--ink-3);margin-left:auto;font-family:var(--mono)}
+.pb{padding:10px;flex:1;min-height:0}
+canvas{display:block;width:100%}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-family:var(--mono);font-size:12px}
+.kv .k{color:var(--ink-3)}
+.kv .v{text-align:right}
+.btn{background:var(--info);color:#04121f;border:0;border-radius:3px;padding:6px 12px;font-weight:700}
+.btn.g{background:var(--panel-3);color:var(--ink);border:1px solid var(--line-2);font-weight:500}
+.btn.r{background:var(--crit);color:#fff}
+.btn.armed{background:#7a1b1d;color:#fff;animation:pulse 1s infinite}
+.btn:disabled{opacity:.45;cursor:default}
+input,select,textarea{background:var(--panel-3);color:var(--ink);border:1px solid var(--line-2);border-radius:3px;padding:5px 7px;font:12px var(--mono)}
+textarea{width:100%;min-height:70px;resize:vertical}
+label{display:block;font-size:11px;color:var(--ink-3);margin-bottom:3px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+.wrap{overflow:auto}
+table{border-collapse:collapse;width:100%;font:12px var(--mono)}
+th{position:sticky;top:0;background:var(--panel-2);text-align:left;color:var(--ink-3);font-weight:500;padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-family:var(--sans);font-size:11px}
+td{padding:4px 8px;border-bottom:1px solid #1a2531;white-space:nowrap}
+tr:hover td{background:#141e29}
+td.num{text-align:right}
+.st{font:700 10px var(--mono);padding:1px 6px;border-radius:2px;border:1px solid currentColor}
+.st.OK{color:var(--ok)} .st.WARN{color:var(--warn)} .st.CRIT{color:var(--crit)} .st.INVALID,.st.STALE{color:var(--stale)}
+.v-WARN{color:var(--warn)} .v-CRIT{color:var(--crit)} .v-STALE{color:var(--stale)}
+.out{font:600 12px var(--mono);padding:7px 9px;border-left:3px solid var(--stale);background:var(--panel-3);margin-top:8px;word-break:break-word}
+.out.OK{border-color:var(--ok)} .out.NACK,.out.FAILED,.out.TIMEOUT,.out.COMM_FAILURE,.out.INVALID_RESPONSE{border-color:var(--crit)} .out.LOCAL_REJECT{border-color:var(--warn)}
+.empty{color:var(--ink-3);font-size:12px;padding:20px;text-align:center}
+
+/* gauges */
+.gauges{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.gauge{background:var(--panel-2);border:1px solid var(--line);border-radius:3px;padding:8px 10px}
+.gauge .n{font-size:11px;color:var(--ink-3);display:flex;justify-content:space-between}
+.gauge .val{font:700 22px var(--mono);margin:2px 0 6px}
+.gauge .val small{font-size:12px;color:var(--ink-3);font-weight:400;margin-left:4px}
+.bar{position:relative;height:8px;border-radius:2px;background:var(--crit);overflow:hidden}
+.bar .w{position:absolute;top:0;bottom:0;background:var(--warn)}
+.bar .o{position:absolute;top:0;bottom:0;background:var(--ok)}
+.bar .m{position:absolute;top:-3px;width:3px;height:14px;background:#fff;box-shadow:0 0 3px #000;transform:translateX(-1px)}
+
+/* telemetry cards */
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.card{background:var(--panel-2);border:1px solid var(--line);border-radius:3px;padding:8px 10px;position:relative;transition:border-color .4s}
+.card.upd{border-color:var(--info);transition:none}
+.card .n{font-size:11px;color:var(--ink-2);padding-right:50px}
+.card .val{font:700 19px var(--mono);margin:3px 0 1px}
+.card .val small{font-size:12px;color:var(--ink-3);font-weight:400;margin-left:3px}
+.card .raw{font:10.5px var(--mono);color:var(--ink-3)}
+.card .st{position:absolute;top:7px;right:8px}
+.grp{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-3);margin:12px 0 6px}
+
+/* commands */
+.cmdlist{display:flex;flex-direction:column;gap:2px;max-height:430px;overflow:auto}
+.cmdlist button{text-align:left;background:var(--panel-2);border:1px solid var(--line);border-radius:3px;color:var(--ink);padding:7px 9px}
+.cmdlist button[aria-selected=true]{border-color:var(--info);background:#142336}
+.cmdlist .d{display:block;font-size:11px;color:var(--ink-3)}
+.crit-tag{color:var(--crit);font:700 10px var(--mono);margin-left:6px}
+.stages{display:flex;gap:3px;flex-wrap:wrap}
+.stg{font:700 9.5px var(--mono);padding:1px 5px;border-radius:2px;background:var(--panel-3);color:var(--ink-3)}
+.stg.SENT,.stg.QUEUED{color:var(--info)} .stg.ACK{color:var(--cyan)} .stg.VERIFYING{color:var(--warn)}
+.stg.EXECUTED{color:#04130a;background:var(--ok)} .stg.NACK,.stg.FAILED,.stg.TIMEOUT{color:#fff;background:var(--crit)}
+.hex{font:11.5px var(--mono);color:var(--ink-2);word-break:break-all;background:var(--panel-3);padding:6px 8px;border-radius:3px;margin-top:3px}
+.hexdump{font:12px/1.55 var(--mono);white-space:pre;overflow:auto}
+.hexdump span.f{background:#20354d;border-radius:2px;cursor:help}
+.hexdump span.sync{color:var(--violet)} .hexdump span.crc{color:var(--cyan)}
+details summary{cursor:pointer;color:var(--ink-2);font-size:12px;padding:4px 0}
+.tip{position:fixed;pointer-events:none;background:#0d141cee;border:1px solid var(--line-2);padding:5px 8px;font:11px var(--mono);border-radius:3px;display:none;z-index:9;white-space:pre}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font:11px var(--mono);color:var(--ink-2);margin-bottom:4px}
+.legend i{display:inline-block;width:10px;height:3px;margin-right:5px;vertical-align:middle}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="tb" id="brand"><span class="k">Mission control</span><span class="v" id="missionName">RESOLVE-SAT-1</span></div>
+  <div class="tb"><span class="k">UTC</span><span class="v" id="utc">--:--:--</span></div>
+  <div class="tb"><span class="k">MET</span><span class="v" id="met">T+ ---:--:--:--</span></div>
+  <div class="tb"><span class="k">S/C mode</span><span class="v"><span class="badge b-stale" id="modeBadge">—</span></span></div>
+  <div class="tb"><span class="k">Link</span><span class="v"><span class="badge b-stale" id="aosBadge">LOS</span></span></div>
+  <div class="tb"><span class="k">Elevation</span><span class="v" id="elev">—</span></div>
+  <div class="tb"><span class="k">TM rate</span><span class="v" id="tmRate">0.0 Hz</span></div>
+  <div class="tb"><span class="k">CORTEX links</span><span class="v leds">
+    <span class="led" id="led-control"><i></i>CTL</span><span class="led" id="led-monitoring"><i></i>MON</span>
+    <span class="led" id="led-telecommand"><i></i>TC</span><span class="led" id="led-telemetry"><i></i>TM</span></span></div>
+  <div class="spacer"></div>
+  <div class="tb" id="alarmbox" title="Open the limits monitor"><span class="k">Alarms</span><span class="v">
+    <span class="badge b-crit" id="nCrit">0 CRIT</span> <span class="badge b-warn" id="nWarn">0 WARN</span></span></div>
+  <div class="tb"><span class="k">Station</span><span class="v" style="font-size:12px" id="gsName">—</span></div>
+</div>
+
+<div id="main">
+<nav role="tablist">
+  <button data-t="ov" aria-selected="true">Overview</button>
+  <button data-t="att" aria-selected="false">Attitude (ADCS)</button>
+  <button data-t="orb" aria-selected="false">Orbit &amp; pass</button>
+  <button data-t="plt" aria-selected="false">Plots</button>
+  <button data-t="tm" aria-selected="false">Telemetry</button>
+  <div class="sep"></div>
+  <button data-t="tc" aria-selected="false">Telecommand</button>
+  <button data-t="alm" aria-selected="false">Limits &amp; alarms <span class="cnt" id="navAlm"></span></button>
+  <button data-t="pkt" aria-selected="false">Packet viewer</button>
+  <div class="sep"></div>
+  <button data-t="srv" aria-selected="false">CORTEX server</button>
+  <button data-t="log" aria-selected="false">Event log</button>
+</nav>
+<div id="content">
+
+<!-- ============================================================ OVERVIEW -->
+<section id="s-ov" class="on">
+  <div class="grid">
+    <div class="panel c5"><div class="ph"><h3>Attitude</h3><span class="sub" id="ovEuler">—</span></div>
+      <div class="pb"><canvas id="att3dOv" height="300"></canvas></div></div>
+    <div class="panel c7"><div class="ph"><h3>Ground track</h3><span class="sub" id="ovPos">—</span></div>
+      <div class="pb"><canvas id="mapOv" height="300"></canvas></div></div>
+    <div class="panel c12"><div class="ph"><h3>Key parameters</h3><span class="sub">limits: green nominal · amber warning · red critical</span></div>
+      <div class="pb"><div class="gauges" id="gauges"></div></div></div>
+    <div class="panel c6"><div class="ph"><h3 id="ovPlotT0">Plot</h3><span class="sub">last 5 min</span></div>
+      <div class="pb"><div class="legend" id="lg-ov0"></div><canvas id="plot-ov0" height="180"></canvas></div></div>
+    <div class="panel c6"><div class="ph"><h3 id="ovPlotT1">Plot</h3><span class="sub">last 5 min</span></div>
+      <div class="pb"><div class="legend" id="lg-ov1"></div><canvas id="plot-ov1" height="180"></canvas></div></div>
+    <div class="panel c6"><div class="ph"><h3>Active alarms</h3><span class="sub"><button class="btn g" id="ovAck" style="padding:2px 8px">Ack all</button></span></div>
+      <div class="pb wrap" style="max-height:220px"><table><tbody id="ovAlarms"></tbody></table></div></div>
+    <div class="panel c6"><div class="ph"><h3>Command history</h3></div>
+      <div class="pb wrap" style="max-height:220px"><table><tbody id="ovCmds"></tbody></table></div></div>
+    <div class="panel c12"><div class="ph"><h3>Events</h3></div>
+      <div class="pb wrap" style="max-height:170px"><table><tbody id="ovEvents"></tbody></table></div></div>
+  </div>
+</section>
+
+<!-- ============================================================ ATTITUDE -->
+<section id="s-att">
+  <div class="grid">
+    <div class="panel c8"><div class="ph"><h3>Spacecraft attitude — body frame in reference frame</h3><span class="sub">drag to orbit the camera · wheel to zoom</span></div>
+      <div class="pb"><canvas id="att3d" height="470"></canvas></div></div>
+    <div class="panel c4"><div class="ph"><h3>Attitude determination</h3></div>
+      <div class="pb"><div class="kv" id="attKv"></div>
+        <div style="margin-top:12px"><canvas id="rateBars" height="120"></canvas></div></div></div>
+    <div class="panel c6"><div class="ph"><h3>Body rates</h3><span class="sub">°/s</span></div>
+      <div class="pb"><div class="legend" id="lg-rates"></div><canvas id="plot-rates" height="190"></canvas></div></div>
+    <div class="panel c6"><div class="ph"><h3>Euler angles (ZYX)</h3><span class="sub">derived from quaternion</span></div>
+      <div class="pb"><div class="legend" id="lg-euler"></div><canvas id="plot-euler" height="190"></canvas></div></div>
+  </div>
+</section>
+
+<!-- ============================================================ ORBIT -->
+<section id="s-orb">
+  <div class="grid">
+    <div class="panel c8"><div class="ph"><h3>Ground track &amp; visibility</h3><span class="sub" id="orbSub">—</span></div>
+      <div class="pb"><canvas id="map" height="460"></canvas></div></div>
+    <div class="panel c4"><div class="ph"><h3>Pass geometry</h3></div>
+      <div class="pb"><div class="kv" id="orbKv"></div></div></div>
+  </div>
+</section>
+
+<!-- ============================================================ PLOTS -->
+<section id="s-plt">
+  <div class="panel" style="margin-bottom:10px"><div class="pb"><div class="row">
+    <div><label>Window</label><select id="plotWin"><option value="60">1 min</option><option value="300" selected>5 min</option><option value="900">15 min</option><option value="3600">60 min</option></select></div>
+    <button class="btn g" id="plotPause">Pause</button>
+    <div style="min-width:240px;flex:1"><label>Custom plot — parameters (Ctrl/Shift for several)</label><select id="customSel" multiple size="4" style="width:100%"></select></div>
+    <button class="btn" id="customAdd">Add plot</button>
+    <button class="btn g" id="csvExport">Export window as CSV</button>
+  </div></div></div>
+  <div class="grid" id="plotGrid"></div>
+</section>
+
+<!-- ============================================================ TELEMETRY -->
+<section id="s-tm">
+  <div class="panel" style="margin-bottom:10px"><div class="pb"><div class="row">
+    <button class="btn" id="tmStart">Start TM</button><button class="btn g" id="tmStop">Stop TM</button>
+    <div><label>TM definition (JSON)</label><select id="cfgSel">
+      <option>config/tm_cubesat.json</option><option>config/tm_config.json</option><option>config/tm_config_10params.json</option></select></div>
+    <button class="btn g" id="cfgLoad">Load</button>
+    <div><label>…or any JSON file</label><input type="file" id="cfgFile" accept=".json"></div>
+    <div><label>View</label><select id="tmView"><option value="cards">Cards</option><option value="table">Table</option></select></div>
+  </div>
+  <div class="out" id="tmOut" hidden></div>
+  <div class="kv" style="grid-template-columns:repeat(6,auto 1fr);margin-top:10px" id="tmStats"></div></div></div>
+  <div id="tmCards"></div>
+  <div class="panel" id="tmTableWrap" hidden><div class="wrap"><table>
+    <thead><tr><th>Parameter</th><th>Eng value</th><th>Unit</th><th>Raw</th><th>Status</th><th>Limits (warn / crit)</th><th>Age</th><th>Pos/len/type</th><th>Equation</th></tr></thead>
+    <tbody id="tmTable"></tbody></table></div></div>
+</section>
+
+<!-- ============================================================ TELECOMMAND -->
+<section id="s-tc">
+  <div class="grid">
+    <div class="panel c3"><div class="ph"><h3>Command database</h3></div>
+      <div class="pb"><input id="cmdSearch" placeholder="filter…" style="width:100%;margin-bottom:6px"><div class="cmdlist" id="cmdList"></div></div></div>
+    <div class="panel c5"><div class="ph"><h3 id="cmdTitle">Select a command</h3><span class="sub" id="cmdSvc"></span></div>
+      <div class="pb">
+        <div id="cmdDesc" style="color:var(--ink-2);margin-bottom:8px"></div>
+        <div class="row" id="cmdArgs"></div>
+        <div class="row" style="margin-top:10px">
+          <div><label>Uplink level</label><select id="cmdLevel"><option value="cltu">CLTU</option><option value="frame">TC transfer frame</option><option value="segment">BD command segment</option></select></div>
+          <button class="btn g" id="cmdPreview">Preview encoding</button>
+          <button class="btn" id="cmdSend" disabled>Send</button>
+        </div>
+        <div id="cmdVerify" style="color:var(--ink-3);font-size:11.5px;margin-top:6px"></div>
+        <div class="out" id="cmdOut" hidden></div>
+        <div id="cmdEnc" style="margin-top:8px"></div>
+      </div></div>
+    <div class="panel c4"><div class="ph"><h3>Verification</h3><span class="sub">QUEUED → SENT → ACK → VERIFYING → EXECUTED</span></div>
+      <div class="pb" style="font-size:12px;color:var(--ink-2)">
+        <p style="margin:0 0 6px">A command is only <b style="color:var(--ok)">EXECUTED</b> when its effect is seen in telemetry
+        (e.g. the mode parameter changes) — the CORTEX ACK only proves the ground segment accepted it.</p>
+        <p style="margin:0">Commands marked <span class="crit-tag">CRITICAL</span> need ARM, then EXECUTE within 10 s.</p>
+      </div></div>
+    <div class="panel c12"><div class="ph"><h3>Command history</h3></div>
+      <div class="pb wrap" style="max-height:340px"><table>
+        <thead><tr><th>#</th><th>Time</th><th>Command</th><th>Arguments</th><th>Level</th><th>Seq/FSN</th><th>Stages</th><th>Detail</th></tr></thead>
+        <tbody id="cmdHist"></tbody></table></div></div>
+    <div class="panel c12"><div class="ph"><h3>Manual TC — raw BD segment / TC frame / CLTU</h3></div>
+      <div class="pb">
+        <div class="row">
+          <div><label>Level</label><select id="rawLevel"><option value="segment">BD command segment</option><option value="frame">TC transfer frame</option><option value="cltu" selected>Complete CLTU</option></select></div>
+          <label style="margin:0 0 6px"><input type="checkbox" id="rawForce"> send even if local validation fails</label>
+        </div>
+        <label style="margin-top:8px">Hex</label><textarea id="rawHex" spellcheck="false" placeholder="paste hex, or use Preview encoding above and copy a stage"></textarea>
+        <div class="row" style="margin-top:6px"><button class="btn" id="rawSend">Send raw TC</button></div>
+        <div class="out" id="rawOut" hidden></div>
+      </div></div>
+  </div>
+</section>
+
+<!-- ============================================================ ALARMS -->
+<section id="s-alm">
+  <div class="panel"><div class="ph"><h3>Limits monitor</h3><span class="sub"><button class="btn g" id="ackAll" style="padding:2px 10px">Acknowledge all</button></span></div>
+    <div class="pb" style="font-size:12px;color:var(--ink-3);padding-bottom:0">An alarm stays latched until acknowledged, even after the parameter returns within limits (RTN).
+      Acknowledged alarms clear once back in limits.</div>
+    <div class="pb wrap"><table>
+      <thead><tr><th>Severity</th><th>Parameter</th><th>Value</th><th>State</th><th>Worst</th><th>First</th><th>Last</th><th>Samples</th><th>Limits</th><th></th></tr></thead>
+      <tbody id="almTable"></tbody></table></div></div>
+</section>
+
+<!-- ============================================================ PACKETS -->
+<section id="s-pkt">
+  <div class="grid">
+    <div class="panel c5"><div class="ph"><h3>Received TM frames</h3><span class="sub">newest first · click to inspect</span></div>
+      <div class="pb wrap" style="max-height:560px"><table>
+        <thead><tr><th>Time</th><th>Counter</th><th>Len</th><th>Status</th></tr></thead><tbody id="pktList"></tbody></table></div></div>
+    <div class="panel c7"><div class="ph"><h3>Frame dump</h3><span class="sub" id="pktSub">hover a field to see the parameter</span></div>
+      <div class="pb"><div class="hexdump" id="pktDump"><span class="empty">no frame selected</span></div></div></div>
+  </div>
+</section>
+
+<!-- ============================================================ SERVER -->
+<section id="s-srv">
+  <div class="grid">
+    <div class="panel c12"><div class="ph"><h3>CORTEX endpoints</h3></div>
+      <div class="pb"><div class="row">
+        <div><label>Server IP</label><input id="host" size="15"></div>
+        <div><label>Control</label><input id="pControl" size="6"></div><div><label>Monitoring</label><input id="pMonitoring" size="6"></div>
+        <div><label>Telecommand</label><input id="pTelecommand" size="6"></div><div><label>Telemetry</label><input id="pTelemetry" size="6"></div>
+        <button class="btn" id="saveEp">Apply</button><button class="btn" id="connAll">Connect all</button><button class="btn g" id="discAll">Disconnect all</button>
+      </div>
+      <div class="wrap" style="margin-top:10px"><table><thead><tr><th>Client</th><th>State</th><th>Endpoint</th><th>Sent</th><th>Received</th><th>Errors</th><th>Connects</th><th></th></tr></thead><tbody id="connTable"></tbody></table></div></div></div>
+    <div class="panel c6"><div class="ph"><h3>Control client — server configuration</h3></div>
+      <div class="pb"><div class="row" id="ctlForm"></div>
+        <div class="row" style="margin-top:8px"><button class="btn" id="ctlSend">Send configuration</button>
+          <label style="margin:0"><input type="checkbox" id="ctlForce"> skip local range check</label></div>
+        <div class="out" id="ctlOut" hidden></div></div></div>
+    <div class="panel c6"><div class="ph"><h3>Monitoring client</h3><span class="sub"><label style="display:inline;margin:0"><input type="checkbox" id="monAuto"> poll every 5 s</label></span></div>
+      <div class="pb"><div class="row"><div style="flex:1"><label>Parameters (comma separated)</label><input id="monNames" value="ALL" style="width:100%"></div>
+        <button class="btn" id="monSend">Request</button></div>
+        <div class="out" id="monOut" hidden></div>
+        <div class="wrap" style="max-height:260px;margin-top:6px"><table><tbody id="monTable"></tbody></table></div></div></div>
+  </div>
+</section>
+
+<!-- ============================================================ LOG -->
+<section id="s-log">
+  <div class="panel"><div class="ph"><h3>Event log</h3><span class="sub"><select id="logFilter"><option value="">all</option>
+    <option>control</option><option>monitoring</option><option>telecommand</option><option>telemetry</option><option>alarms</option><option>app</option></select></span></div>
+    <div class="pb wrap" style="max-height:calc(100vh - 160px)"><table><thead><tr><th>UTC</th><th>Source</th><th>Event</th><th>Detail</th></tr></thead><tbody id="logT"></tbody></table></div></div>
+</section>
+</div></div>
+<div class="tip" id="tip"></div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const utcT = t => new Date(t * 1000).toISOString().slice(11, 19);
+const post = (p, b) => fetch(p, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(b || {})}).then(r => r.json());
+const PALETTE = ["#4ea1ff", "#3ddc84", "#ff5f5f", "#f2b233", "#a78bfa", "#22d3ee", "#ff8fab"];
+
+let S = null, layout = [], views = {}, mission = {};
+const P = {};                 // latest parameter record by name
+const lastUpd = {};           // ms timestamp of last update by name
+const series = {};            // name -> [[t, eng], ...]  (client-side archive for plots)
+const frames = [];            // recent TM frames for the packet viewer
+let tmTimes = [], paused = false, logRows = [], selCmd = null, armedUntil = 0;
+const SERIES_MAX = 4000;
+
+// ------------------------------------------------------------------ tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => selectTab(b.dataset.t));
+function selectTab(t){
+  document.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-selected", x.dataset.t === t));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === "s-" + t));
+  try { localStorage.setItem("gs.tab", t); } catch(e) {}
+  requestAnimationFrame(drawAll);
+}
+$("alarmbox").onclick = () => selectTab("alm");
+
+// ------------------------------------------------------------ helpers
+function showOut(el, r){
+  el.hidden = false;
+  el.className = "out " + r.outcome;
+  const label = {OK:"OK", NACK:"NACK — rejected by server", LOCAL_REJECT:"NOT SENT", TIMEOUT:"NO RESPONSE (timeout)",
+                 COMM_FAILURE:"COMMUNICATION FAILURE", INVALID_RESPONSE:"INVALID RESPONSE"}[r.outcome] || r.outcome;
+  el.textContent = `${label}${r.detail ? " · " + r.detail : ""}${r.rtt_ms != null ? " · " + r.rtt_ms + " ms" : ""}`;
+}
+function fmtVal(p){ return p ? (p.text ?? "—") : "—"; }
+function limitsOf(name){ const d = layout.find(x => x.name === name); return d && d.limits; }
+function unitOf(name){ const d = layout.find(x => x.name === name); return d ? d.unit : ""; }
+function eng(name){ const p = P[name]; return p && typeof p.eng === "number" ? p.eng : null; }
+function stale(name){ return !lastUpd[name] || Date.now() - lastUpd[name] > 5000; }
+
+// ------------------------------------------------------------ clocks & header
+setInterval(() => {
+  const now = new Date();
+  $("utc").textContent = now.toISOString().slice(11, 19);
+  if (mission.launch_utc){
+    let s = Math.max(0, Math.floor((now - new Date(mission.launch_utc)) / 1000));
+    const d = Math.floor(s / 86400); s %= 86400;
+    const pad = n => String(n).padStart(2, "0");
+    $("met").textContent = `T+ ${String(d).padStart(3, "0")}:${pad(Math.floor(s / 3600))}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}`;
+  }
+  tmTimes = tmTimes.filter(t => Date.now() - t < 5000);
+  $("tmRate").textContent = (tmTimes.length / 5).toFixed(1) + " Hz";
+  const fresh = tmTimes.length > 0;
+  const mb = $("aosBadge");
+  mb.textContent = fresh ? "AOS" : "LOS";
+  mb.className = "badge " + (fresh ? "b-ok" : "b-stale");
+}, 250);
+
+function updateHeader(){
+  const m = views.mode && P[views.mode];
+  const b = $("modeBadge");
+  b.textContent = m ? m.text : "—";
+  b.className = "badge " + (!m ? "b-stale" : m.status === "OK" ? "b-ok" : m.status === "CRIT" ? "b-crit" : "b-warn");
+}
+
+// ------------------------------------------------------------ alarms
+let alarms = [];
+function renderAlarms(){
+  const act = alarms;
+  const crit = act.filter(a => a.worst === "CRIT").length, warn = act.filter(a => a.worst === "WARN").length;
+  $("nCrit").textContent = crit + " CRIT"; $("nWarn").textContent = warn + " WARN";
+  $("alarmbox").classList.toggle("unack", act.some(a => !a.acked));
+  $("navAlm").textContent = act.length ? act.length : "";
+  const lim = n => { const l = limitsOf(n); return l ? `${(l.warn||[]).join("…")} / ${(l.crit||[]).join("…")}` : "enum"; };
+  $("almTable").innerHTML = act.length ? act.map(a => `<tr>
+      <td><span class="st ${a.active ? a.severity : "OK"}">${a.active ? a.severity : "RTN"}</span></td>
+      <td>${esc(a.param)}</td><td class="num v-${a.active ? a.severity : ""}">${esc(a.value)} ${esc(a.unit || "")}</td>
+      <td>${a.active ? "ACTIVE" : "RETURNED"}${a.acked ? " · ACK" : ""}</td><td><span class="st ${a.worst}">${a.worst}</span></td>
+      <td>${utcT(a.first)}</td><td>${utcT(a.last)}</td><td class="num">${a.count}</td><td>${lim(a.param)}</td>
+      <td>${a.acked ? "" : `<button class="btn g" style="padding:1px 8px" onclick="ack('${esc(a.param)}')">Ack</button>`}</td></tr>`).join("")
+    : `<tr><td colspan="10" class="empty">All parameters within limits</td></tr>`;
+  $("ovAlarms").innerHTML = act.length ? act.slice(0, 8).map(a => `<tr><td><span class="st ${a.active ? a.severity : "OK"}">${a.active ? a.severity : "RTN"}</span></td>
+      <td>${esc(a.param)}</td><td class="num">${esc(a.value)} ${esc(a.unit || "")}</td><td>${a.acked ? "acked" : "<b>unacked</b>"}</td></tr>`).join("")
+    : `<tr><td class="empty">No active alarms</td></tr>`;
+}
+window.ack = p => post("/api/alarms/ack", {param:p}).then(refreshState);
+$("ackAll").onclick = $("ovAck").onclick = () => post("/api/alarms/ack", {}).then(refreshState);
+
+// ------------------------------------------------------------ telemetry intake
+function onTm(d){
+  if (d.stats) renderTmStats(d.stats);
+  frames.unshift({t: d.time, valid: d.valid, errors: d.errors, counter: d.counter, length: d.length, hex: d.hex});
+  frames.length = Math.min(frames.length, 120);
+  if (selTab() === "pkt") renderPackets();
+  if (!d.valid) return;
+  tmTimes.push(Date.now());
+  for (const p of d.params || []){
+    P[p.name] = p; lastUpd[p.name] = Date.now();
+    if (typeof p.eng === "number"){
+      const s = series[p.name] || (series[p.name] = []);
+      s.push([d.time, p.eng]); if (s.length > SERIES_MAX) s.splice(0, s.length - SERIES_MAX);
+    }
+  }
+  if (views.attitude) pushEuler(d.time);
+  attTarget();
+  updateHeader(); updateCards(d.params || []); renderGauges();
+  if (views.orbit) trackPush();
+}
+function selTab(){ const b = document.querySelector('nav button[aria-selected=true]'); return b ? b.dataset.t : "ov"; }
+function renderTmStats(st){
+  $("tmStats").innerHTML = [["config", S ? S.tm_config : ""], ["parameters", layout.length], ["frames", st.frames], ["valid", st.valid],
+    ["invalid", st.invalid], ["gaps", st.gaps]].map(([k, v]) => `<span class="k">${k}</span><span class="v" style="text-align:left">${esc(v)}</span>`).join("")
+    + (st.last_error ? `<span class="k">last error</span><span class="v v-WARN" style="text-align:left;grid-column:span 11">${esc(st.last_error)}</span>` : "");
+}
+
+// ------------------------------------------------------------ telemetry views (adaptive)
+const key = n => "p-" + n.replace(/[^a-z0-9]/gi, "_");
+function buildCards(){
+  const groups = {};
+  layout.forEach(p => (groups[p.group || "Telemetry"] ||= []).push(p));
+  $("tmCards").innerHTML = Object.entries(groups).map(([g, ps]) => `<div class="grp">${esc(g)}</div><div class="cards">` +
+    ps.map(p => `<div class="card" id="${key(p.name)}" title="pos ${p.position} · ${p.length} B ${p.dataType} ${p.endianness} · ${esc(p.equation)}">
+      <span class="st STALE">NO DATA</span><div class="n">${esc(p.name)}</div><div class="val">—<small>${esc(p.unit)}</small></div>
+      <div class="raw">raw —</div></div>`).join("") + "</div>").join("");
+  $("tmTable").innerHTML = layout.map(p => {
+    const l = p.limits;
+    return `<tr id="r${key(p.name)}"><td>${esc(p.name)}</td><td class="num">—</td><td>${esc(p.unit)}</td><td class="num">—</td>
+    <td><span class="st STALE">NO DATA</span></td><td>${l ? `${(l.warn||[]).join("…")} / ${(l.crit||[]).join("…")}` : p.enum ? "enum" : ""}</td>
+    <td class="num">—</td><td>${p.position}/${p.length}/${p.dataType}</td><td>${esc(p.equation)}</td></tr>`;
+  }).join("");
+  $("customSel").innerHTML = layout.map(p => `<option>${esc(p.name)}</option>`).join("");
+}
+function rawText(p){ return typeof p.raw === "number" && Number.isInteger(p.raw) ? `${p.raw} (0x${(p.raw >>> 0).toString(16).toUpperCase()})` : String(p.raw ?? "—"); }
+function updateCards(ps){
+  for (const p of ps){
+    const el = $(key(p.name));
+    if (el){
+      el.querySelector(".st").className = "st " + p.status; el.querySelector(".st").textContent = p.status;
+      el.querySelector(".val").innerHTML = `<span class="v-${p.status}">${esc(p.text ?? "—")}</span><small>${esc(p.unit)}</small>`;
+      el.querySelector(".raw").textContent = "raw " + rawText(p);
+      el.classList.add("upd"); setTimeout(() => el.classList.remove("upd"), 120);
+    }
+    const r = $("r" + key(p.name));
+    if (r){
+      r.children[1].innerHTML = `<span class="v-${p.status}">${esc(p.text)}</span>`;
+      r.children[3].textContent = rawText(p);
+      r.children[4].innerHTML = `<span class="st ${p.status}">${p.status}</span>`;
+    }
+  }
+}
+setInterval(() => {        // staleness + age (parameter expiration, Yamcs-style)
+  layout.forEach(p => {
+    if (!lastUpd[p.name]) return;
+    const age = (Date.now() - lastUpd[p.name]) / 1000;
+    const r = $("r" + key(p.name)); if (r) r.children[6].textContent = age.toFixed(1) + " s";
+    if (age > 5){
+      const el = $(key(p.name)); if (el){ el.querySelector(".st").className = "st STALE"; el.querySelector(".st").textContent = "STALE"; }
+      if (r) r.children[4].innerHTML = `<span class="st STALE">STALE</span>`;
+    }
+  });
+}, 1000);
+$("tmView").onchange = () => { const t = $("tmView").value === "table"; $("tmCards").hidden = t; $("tmTableWrap").hidden = !t; };
+
+// ------------------------------------------------------------ gauges
+function renderGauges(){
+  const names = views.gauges && views.gauges.length ? views.gauges : layout.filter(p => p.limits).slice(0, 6).map(p => p.name);
+  const el = $("gauges");
+  if (!names.length){ el.innerHTML = `<div class="empty">No gauge parameters in this TM definition</div>`; return; }
+  if (el.children.length !== names.length) el.innerHTML = names.map(n => `<div class="gauge" id="g-${key(n)}"><div class="n"><span>${esc(n)}</span><span class="s"></span></div>
+      <div class="val">—</div><div class="bar"><div class="w"></div><div class="o"></div><div class="m"></div></div></div>`).join("");
+  names.forEach(n => {
+    const g = $("g-" + key(n)), p = P[n]; if (!g) return;
+    const st = stale(n) ? "STALE" : p ? p.status : "STALE";
+    g.querySelector(".val").innerHTML = `<span class="v-${st}">${esc(fmtVal(p))}</span><small>${esc(unitOf(n))}</small>`;
+    g.querySelector(".s").innerHTML = `<span class="st ${st}">${st}</span>`;
+    const l = limitsOf(n), v = eng(n);
+    if (l && l.crit && v != null){
+      const [clo, chi] = l.crit, [wlo, whi] = l.warn || l.crit;
+      const span = chi - clo, pad = span * 0.08, lo = clo - pad, hi = chi + pad, pc = x => Math.max(0, Math.min(100, (x - lo) / (hi - lo) * 100));
+      g.querySelector(".w").style.cssText = `left:${pc(clo)}%;right:${100 - pc(chi)}%`;
+      g.querySelector(".o").style.cssText = `left:${pc(wlo)}%;right:${100 - pc(whi)}%`;
+      g.querySelector(".m").style.left = pc(v) + "%";
+    } else { g.querySelector(".bar").style.visibility = "hidden"; }
+  });
+}
+
+// ------------------------------------------------------------ line plots (canvas)
+function sizeCanvas(cv){
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.getAttribute("height") | 0;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)){ cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + "px"; }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h];
+}
+function drawPlot(cv, names, winS, legendEl){
+  if (!cv || cv.offsetParent === null) return;
+  const [g, w, h] = sizeCanvas(cv);
+  g.clearRect(0, 0, w, h);
+  const now = paused && cv._frozen ? cv._frozen : Date.now() / 1000;
+  if (!paused) cv._frozen = now;
+  const t0 = now - winS, L = 48, R = 8, T = 6, B = 18, pw = w - L - R, ph = h - T - B;
+  let lo = Infinity, hi = -Infinity;
+  const data = names.map(n => (series[n] || []).filter(v => v[0] >= t0));
+  data.forEach(s => s.forEach(v => { if (v[1] < lo) lo = v[1]; if (v[1] > hi) hi = v[1]; }));
+  if (!isFinite(lo)){ g.fillStyle = css("--ink-3"); g.font = "12px " + css("--sans"); g.fillText("waiting for telemetry…", L + 10, T + ph / 2); return; }
+  if (hi - lo < 1e-9){ hi += 1; lo -= 1; }
+  const padv = (hi - lo) * 0.08; lo -= padv; hi += padv;
+  const X = t => L + (t - t0) / winS * pw, Y = v => T + (1 - (v - lo) / (hi - lo)) * ph;
+  g.strokeStyle = "#1f2b38"; g.lineWidth = 1; g.font = "10px " + css("--mono"); g.fillStyle = css("--ink-3");
+  for (let i = 0; i <= 4; i++){
+    const v = lo + (hi - lo) * i / 4, y = Y(v);
+    g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+    g.textAlign = "right"; g.fillText(Math.abs(v) >= 1000 ? v.toExponential(1) : v.toFixed(Math.abs(hi - lo) < 2 ? 3 : 1), L - 4, y + 3);
+  }
+  g.textAlign = "center";
+  for (let i = 0; i <= 4; i++){ const t = t0 + winS * i / 4; g.fillText(utcT(t), X(t), h - 4); }
+  if (names.length === 1){                          // single parameter: shade the limit bands
+    const l = limitsOf(names[0]);
+    if (l && l.warn){ g.fillStyle = "rgba(242,178,51,.07)"; [[hi, l.warn[1]], [l.warn[0], lo]].forEach(([a, b]) => { if (a > b) g.fillRect(L, Y(a), pw, Y(b) - Y(a)); }); }
+  }
+  data.forEach((s, i) => {
+    g.strokeStyle = PALETTE[i % PALETTE.length]; g.lineWidth = 1.6; g.beginPath();
+    s.forEach((v, k) => k ? g.lineTo(X(v[0]), Y(v[1])) : g.moveTo(X(v[0]), Y(v[1]))); g.stroke();
+  });
+  cv._plot = {names, data, X, Y, t0, winS, L, pw};
+  if (legendEl) legendEl.innerHTML = names.map((n, i) => {
+    const s = data[i], v = s.length ? s[s.length - 1][1] : null;
+    return `<span><i style="background:${PALETTE[i % PALETTE.length]}"></i>${esc(n.replace(/^~/, ""))} <b>${v == null ? "—" : (+v.toFixed(3))}</b> ${esc(unitOf(n))}</span>`;
+  }).join("");
+}
+function wireHover(cv){
+  const tip = $("tip");
+  cv.addEventListener("mousemove", ev => {
+    const p = cv._plot; if (!p) return;
+    const r = cv.getBoundingClientRect(), x = ev.clientX - r.left;
+    const t = p.t0 + (x - p.L) / p.pw * p.winS;
+    const lines = p.names.map((n, i) => {
+      const s = p.data[i]; if (!s.length) return null;
+      let best = s[0]; for (const v of s) if (Math.abs(v[0] - t) < Math.abs(best[0] - t)) best = v;
+      return `${n}: ${(+best[1].toFixed(4))} ${unitOf(n)}`;
+    }).filter(Boolean);
+    tip.style.display = "block"; tip.style.left = ev.clientX + 12 + "px"; tip.style.top = ev.clientY + 12 + "px";
+    tip.textContent = utcT(t) + "\n" + lines.join("\n");
+  });
+  cv.addEventListener("mouseleave", () => tip.style.display = "none");
+}
+// Euler series derived from the quaternion, for the attitude page
+function q2e(q){
+  const [w, x, y, z] = q;
+  return [Math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)), Math.asin(Math.max(-1, Math.min(1, 2 * (w * y - z * x)))),
+          Math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z))].map(a => a * 180 / Math.PI);
+}
+function curQ(){ const n = views.attitude && views.attitude.q; if (!n) return null; const q = n.map(eng); return q.some(v => v == null) ? null : q; }
+function pushEuler(t){
+  const q = curQ(); if (!q) return;
+  const e = q2e(q);
+  ["Roll", "Pitch", "Yaw"].forEach((n, i) => { const s = series["~" + n] || (series["~" + n] = []); s.push([t, e[i]]); if (s.length > SERIES_MAX) s.shift(); });
+}
+
+// plots page
+let plotDefs = [];
+function buildPlots(){
+  plotDefs = (views.plots && views.plots.length ? views.plots : chunk(layout.filter(p => !p.enum).map(p => p.name), 3).map((p, i) => ({title: "Group " + (i + 1), params: p})));
+  try { (JSON.parse(localStorage.getItem("gs.customPlots") || "[]")).forEach(c => { if (c.params.every(n => layout.some(p => p.name === n))) plotDefs.push(c); }); } catch(e) {}
+  $("plotGrid").innerHTML = plotDefs.map((d, i) => `<div class="panel c6"><div class="ph"><h3>${esc(d.title)}</h3>${d.custom ? `<span class="sub"><button class="btn g" style="padding:0 6px" onclick="rmPlot(${i})">remove</button></span>` : ""}</div>
+    <div class="pb"><div class="legend" id="lg-p${i}"></div><canvas id="plot-p${i}" height="200"></canvas></div></div>`).join("");
+  plotDefs.forEach((d, i) => wireHover($("plot-p" + i)));
+  const ov = plotDefs.slice(0, 2);
+  ov.forEach((d, i) => $("ovPlotT" + i).textContent = d.title);
+}
+function chunk(a, n){ const o = []; for (let i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; }
+window.rmPlot = i => {
+  const c = plotDefs.filter(d => d.custom); const target = plotDefs[i];
+  try { localStorage.setItem("gs.customPlots", JSON.stringify(c.filter(d => d !== target))); } catch(e) {}
+  buildPlots();
+};
+$("customAdd").onclick = () => {
+  const ps = [...$("customSel").selectedOptions].map(o => o.value); if (!ps.length) return;
+  const c = plotDefs.filter(d => d.custom); c.push({title: ps.join(", "), params: ps, custom: true});
+  try { localStorage.setItem("gs.customPlots", JSON.stringify(c)); } catch(e) {}
+  buildPlots();
+};
+$("plotPause").onclick = () => { paused = !paused; $("plotPause").textContent = paused ? "Resume" : "Pause"; };
+$("csvExport").onclick = () => {
+  const win = +$("plotWin").value, t0 = Date.now() / 1000 - win, names = layout.filter(p => !p.enum).map(p => p.name);
+  const rows = ["utc," + names.join(",")], times = (series[names[0]] || []).filter(v => v[0] >= t0).map(v => v[0]);
+  times.forEach(t => rows.push(new Date(t * 1000).toISOString() + "," + names.map(n => { const s = series[n] || []; const v = s.find(x => Math.abs(x[0] - t) < 1e-3); return v ? v[1] : ""; }).join(",")));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([rows.join("\n")], {type: "text/csv"}));
+  a.download = "tm_" + new Date().toISOString().slice(0, 19).replace(/:/g, "") + ".csv"; a.click();
+};
+
+// ------------------------------------------------------------ 3D attitude (canvas, no libraries)
+function qmul(a, b){ return [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3], a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2], a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1], a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]]; }
+function qrot(q, v){ const r = qmul(qmul(q, [0, ...v]), [q[0], -q[1], -q[2], -q[3]]); return [r[1], r[2], r[3]]; }
+function slerp(a, b, t){
+  let d = a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3]; if (d < 0){ b = b.map(x => -x); d = -d; }
+  if (d > 0.9995){ const r = a.map((x, i) => x + t * (b[i] - x)); const n = Math.hypot(...r); return r.map(x => x / n); }
+  const th = Math.acos(d), s = Math.sin(th); return a.map((x, i) => (Math.sin((1 - t) * th) * x + Math.sin(t * th) * b[i]) / s);
+}
+let qShow = [1, 0, 0, 0], qFrom = [1, 0, 0, 0], qTo = [1, 0, 0, 0], qT0 = 0, qDur = 500;
+function attTarget(){
+  const q = curQ(); if (!q) return;
+  const n = Math.hypot(...q); if (n < 1e-6) return;
+  qFrom = qShow; qTo = q.map(x => x / n); qT0 = performance.now();
+  const ts = tmTimes.slice(-3); qDur = ts.length > 1 ? Math.min(1500, (ts[ts.length - 1] - ts[0]) / (ts.length - 1)) : 500;
+}
+// 3U body (x 1 · y 1 · z 3.4) with two deployed solar wings along ±Y and a UHF whip
+function box(sx, sy, sz, cx, cy, cz){
+  const v = []; for (const x of [-sx, sx]) for (const y of [-sy, sy]) for (const z of [-sz, sz]) v.push([x + cx, y + cy, z + cz]);
+  return v;
+}
+const BODY = box(0.5, 0.5, 1.7, 0, 0, 0);
+const BODY_F = [[0, 1, 3, 2, "-X"], [4, 6, 7, 5, "+X"], [0, 4, 5, 1, "-Y"], [2, 3, 7, 6, "+Y"], [0, 2, 6, 4, "-Z"], [1, 5, 7, 3, "+Z"]];
+const WING = s => [[0, s * 0.55, -1.5], [0, s * 0.55, 1.5], [0, s * 2.75, 1.5], [0, s * 2.75, -1.5]];
+const cam = {yaw: -0.75, pitch: 0.42, dist: 9};
+function drawAtt(cv, big){
+  if (!cv || cv.offsetParent === null) return;
+  const [g, w, h] = sizeCanvas(cv);
+  const now = performance.now(), k = Math.min(1, (now - qT0) / qDur);
+  qShow = slerp(qFrom, qTo, k);
+  g.clearRect(0, 0, w, h);
+  const grd = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, Math.max(w, h) * 0.7);
+  grd.addColorStop(0, "#132130"); grd.addColorStop(1, "#0b1219"); g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  const cy_ = Math.cos(cam.yaw), sy_ = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+  const S = Math.min(w, h) * (big ? 0.15 : 0.13) * 9 / cam.dist;
+  const proj = p => {                                   // view: yaw about Z(up), then pitch
+    const x1 = cy_ * p[0] - sy_ * p[1], y1 = sy_ * p[0] + cy_ * p[1], z1 = p[2];
+    const yv = cp * y1 + sp * z1, zv = -sp * y1 + cp * z1;   // yv: depth, zv: up
+    const f = cam.dist / (cam.dist + yv);
+    return [w / 2 + x1 * S * f, h / 2 - zv * S * f, yv];
+  };
+  // reference-frame floor grid (XY plane at z = -3.2)
+  g.lineWidth = 1;
+  for (let i = -5; i <= 5; i++){
+    g.strokeStyle = i === 0 ? "rgba(78,161,255,.35)" : "rgba(120,150,180,.12)";
+    let a = proj([i, -5, -3.2]), b = proj([i, 5, -3.2]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    a = proj([-5, i, -3.2]); b = proj([5, i, -3.2]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+  }
+  const light = [0.4, -0.5, 0.75], ln = Math.hypot(...light);
+  const R = v => qrot(qShow, v);
+  const polys = [];
+  BODY_F.forEach(f => {
+    const pts = f.slice(0, 4).map(i => R(BODY[i]));
+    const a = pts[0], b = pts[1], c = pts[2];
+    const u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], v = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+    const n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]], nl = Math.hypot(...n) || 1;
+    const sh = 0.45 + 0.55 * Math.max(0, (n[0]*light[0] + n[1]*light[1] + n[2]*light[2]) / nl / ln);
+    const base = f[4] === "+Z" ? [210, 170, 70] : f[4] === "-Z" ? [120, 125, 135] : [38, 62, 110];
+    polys.push({pts, col: base.map(c => Math.round(c * sh)), edge: "#9fb3c8", label: f[4], cells: f[4][1] !== "Z"});
+  });
+  [1, -1].forEach(s => {
+    const pts = WING(s).map(R);
+    polys.push({pts, col: [28, 52, 105], edge: "#7f97b3", cells: true, wing: true});
+  });
+  polys.forEach(p => { p.pp = p.pts.map(proj); p.depth = p.pp.reduce((a, q) => a + q[2], 0) / p.pp.length; });
+  polys.sort((a, b) => b.depth - a.depth);
+  polys.forEach(p => {
+    g.beginPath(); p.pp.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath();
+    g.fillStyle = `rgb(${p.col.join(",")})`; g.fill(); g.strokeStyle = p.edge; g.lineWidth = 1.2; g.stroke();
+    if (p.cells){                                        // solar-cell grid
+      g.strokeStyle = "rgba(160,190,230,.25)"; g.lineWidth = 0.7;
+      const [a, b, c, d] = p.pp;
+      for (let i = 1; i < (p.wing ? 6 : 4); i++){
+        const t = i / (p.wing ? 6 : 4);
+        g.beginPath(); g.moveTo(a[0] + (b[0]-a[0]) * t, a[1] + (b[1]-a[1]) * t); g.lineTo(d[0] + (c[0]-d[0]) * t, d[1] + (c[1]-d[1]) * t); g.stroke();
+      }
+      g.beginPath(); g.moveTo((a[0]+d[0])/2, (a[1]+d[1])/2); g.lineTo((b[0]+c[0])/2, (b[1]+c[1])/2); g.stroke();
+    }
+  });
+  // UHF whip antenna on -Z
+  const ant = [R([0.3, 0.3, -1.7]), R([0.3, 0.3, -3.0])].map(proj);
+  g.strokeStyle = "#d8dee9"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(ant[0][0], ant[0][1]); g.lineTo(ant[1][0], ant[1][1]); g.stroke();
+  // body axes
+  const o = proj(R([0, 0, 0]));
+  [["+X", [2.4, 0, 0], css("--x")], ["+Y", [0, 3.4, 0], css("--y")], ["+Z", [0, 0, 3.1], css("--z")]].forEach(([l, v, c]) => {
+    const t = proj(R(v)), lab = proj(R(v.map(x => x * 1.13)));
+    g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.moveTo(o[0], o[1]); g.lineTo(t[0], t[1]); g.stroke();
+    const ang = Math.atan2(t[1] - o[1], t[0] - o[0]); g.fillStyle = c; g.beginPath();
+    g.moveTo(t[0], t[1]); g.lineTo(t[0] - 10 * Math.cos(ang - .35), t[1] - 10 * Math.sin(ang - .35)); g.lineTo(t[0] - 10 * Math.cos(ang + .35), t[1] - 10 * Math.sin(ang + .35)); g.fill();
+    g.font = "700 12px " + css("--mono"); g.textAlign = "center"; g.lineWidth = 3; g.strokeStyle = "#0b1219"; g.strokeText(l, lab[0], lab[1]); g.fillText(l, lab[0], lab[1]);
+  });
+  // reference tripod (bottom-left)
+  const org = [44, h - 34];
+  [["Xr", [1, 0, 0], css("--x")], ["Yr", [0, 1, 0], css("--y")], ["Zr", [0, 0, 1], css("--z")]].forEach(([l, v, c]) => {
+    const a = proj([0, 0, 0]), b = proj(v), dx = b[0] - a[0], dy = b[1] - a[1], m = Math.hypot(dx, dy) || 1;
+    const e = [org[0] + dx / m * 24 * Math.min(1, m / S), org[1] + dy / m * 24 * Math.min(1, m / S)];
+    g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.moveTo(...org); g.lineTo(...e); g.stroke();
+    g.fillStyle = c; g.font = "10px " + css("--mono"); g.fillText(l, e[0] + (dx >= 0 ? 8 : -8), e[1] + (dy >= 0 ? 10 : -3));
+  });
+  const q = curQ();
+  if (!q){ g.fillStyle = css("--warn"); g.font = "700 12px " + css("--mono"); g.textAlign = "center";
+    g.fillText(views.attitude ? "NO ATTITUDE DATA" : "TM definition has no attitude view", w / 2, 20); }
+  else if (stale(views.attitude.q[0])){ g.fillStyle = css("--stale"); g.font = "700 12px " + css("--mono"); g.textAlign = "center"; g.fillText("ATTITUDE STALE", w / 2, 20); }
+}
+function wireOrbitCam(cv){
+  let drag = null;
+  cv.addEventListener("mousedown", e => drag = [e.clientX, e.clientY, cam.yaw, cam.pitch]);
+  window.addEventListener("mouseup", () => drag = null);
+  window.addEventListener("mousemove", e => { if (!drag) return; cam.yaw = drag[2] + (e.clientX - drag[0]) * 0.008; cam.pitch = Math.max(-1.4, Math.min(1.4, drag[3] + (e.clientY - drag[1]) * 0.008)); });
+  cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(5, Math.min(20, cam.dist * (e.deltaY > 0 ? 1.1 : 0.9))); }, {passive: false});
+}
+function attPanel(){
+  const q = curQ(), a = views.attitude || {};
+  const rates = (a.rates || []).map(eng), mag = (a.mag || []).map(eng);
+  const e = q ? q2e(q) : null;
+  const f = (v, d = 2) => v == null ? "—" : (+v).toFixed(d);
+  const wn = rates.every(v => v != null) && rates.length ? Math.hypot(...rates) : null;
+  const rows = [["q (w, x, y, z)", q ? q.map(v => (+v).toFixed(4)).join("  ") : "—"], ["‖q‖", q ? Math.hypot(...q).toFixed(5) : "—"],
+    ["Roll φ", e ? f(e[0]) + " °" : "—"], ["Pitch θ", e ? f(e[1]) + " °" : "—"], ["Yaw ψ", e ? f(e[2]) + " °" : "—"],
+    ["ω x / y / z", rates.length ? rates.map(v => f(v, 3)).join(" / ") + " °/s" : "—"], ["‖ω‖", wn == null ? "—" : wn.toFixed(3) + " °/s"],
+    ["Tumbling?", wn == null ? "—" : wn > 1 ? `<span class="v-WARN">yes — detumble advised</span>` : `<span style="color:var(--ok)">no</span>`],
+    ["‖B‖", mag.length && mag.every(v => v != null) ? Math.hypot(...mag).toFixed(1) + " µT" : "—"]];
+  if (P["Sun Angle"]) rows.push(["Sun angle (+Z)", P["Sun Angle"].text + " °"]);
+  $("attKv").innerHTML = rows.map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join("");
+  $("ovEuler").textContent = e ? `R ${f(e[0], 1)}°  P ${f(e[1], 1)}°  Y ${f(e[2], 1)}°  |ω| ${wn == null ? "—" : wn.toFixed(2)}°/s` : "—";
+  // rate bars
+  const cv = $("rateBars"); if (!cv || cv.offsetParent === null || !rates.length) return;
+  const [g, w, h] = sizeCanvas(cv); g.clearRect(0, 0, w, h);
+  const lim = (limitsOf((a.rates || [])[0]) || {}).crit || [-8, 8], M = Math.max(Math.abs(lim[0]), Math.abs(lim[1]));
+  ["X", "Y", "Z"].forEach((l, i) => {
+    const y = 12 + i * 36, v = rates[i] ?? 0, mid = w / 2, len = Math.max(-1, Math.min(1, v / M)) * (w / 2 - 34);
+    g.fillStyle = "#1c2834"; g.fillRect(30, y, w - 60, 16);
+    g.fillStyle = [css("--x"), css("--y"), css("--z")][i]; g.fillRect(Math.min(mid, mid + len), y, Math.abs(len), 16);
+    g.fillStyle = css("--ink-3"); g.font = "11px " + css("--mono"); g.textAlign = "left"; g.fillText("ω" + l, 2, y + 12);
+    g.textAlign = "right"; g.fillStyle = css("--ink"); g.fillText(f(v, 2), w - 2, y + 12);
+    g.strokeStyle = "#5a6b7d"; g.beginPath(); g.moveTo(mid, y - 2); g.lineTo(mid, y + 18); g.stroke();
+  });
+}
+
+// ------------------------------------------------------------ map (equirectangular, offline coastline)
+const COAST = [
+  [[-168,65],[-160,71],[-140,70],[-125,70],[-95,74],[-80,73],[-60,66],[-56,52],[-66,45],[-70,42],[-75,35],[-81,25],[-97,26],[-105,22],[-115,30],[-125,40],[-125,49],[-135,58],[-150,60],[-168,65]],
+  [[-82,9],[-77,8],[-72,11],[-62,10],[-50,0],[-38,-5],[-35,-8],[-40,-20],[-48,-25],[-58,-35],[-62,-40],[-68,-55],[-75,-50],[-73,-40],[-71,-30],[-70,-18],[-77,-5],[-79,2],[-82,9]],
+  [[-10,36],[0,38],[10,37],[20,40],[28,41],[35,36],[35,31],[32,31],[25,32],[15,32],[10,34],[0,35],[-6,36],[-10,36]],
+  [[-10,43],[0,49],[5,53],[10,55],[20,55],[30,60],[30,70],[20,70],[10,64],[5,58],[0,51],[-5,48],[-10,43]],
+  [[10,32],[20,32],[32,31],[35,15],[43,12],[51,12],[40,-5],[40,-15],[35,-25],[25,-34],[18,-34],[12,-18],[9,-1],[3,5],[-5,5],[-16,13],[-17,21],[-10,28],[0,31],[10,32]],
+  [[30,70],[60,72],[90,76],[120,74],[150,72],[170,70],[180,66],[160,60],[140,55],[135,45],[125,40],[120,32],[110,20],[100,10],[95,5],[80,8],[72,20],[68,25],[60,25],[50,28],[42,12],[43,12],[35,15],[32,31],[35,36],[28,41],[35,45],[45,45],[55,55],[45,62],[30,70]],
+  [[113,-22],[130,-12],[142,-11],[153,-25],[150,-38],[140,-38],[130,-32],[115,-34],[113,-22]],
+  [[166,-46],[174,-41],[178,-38],[173,-35],[168,-44],[166,-46]],
+  [[-45,60],[-20,70],[-20,80],[-60,82],[-70,78],[-55,65],[-45,60]],
+];
+const track = [];
+function trackPush(){
+  const o = views.orbit, la = eng(o.lat), lo = eng(o.lon); if (la == null || lo == null) return;
+  const l = track[track.length - 1];
+  if (!l || Math.abs(l[0] - la) + Math.abs(l[1] - lo) > 0.02) track.push([la, lo, Date.now() / 1000]);
+  if (track.length > 6000) track.shift();
+}
+const RE = 6371;
+function geo(gsl, la, lo, altKm){       // elevation, azimuth, range from ground station
+  const r = Math.PI / 180, f1 = gsl.lat * r, f2 = la * r, dl = (lo - gsl.lon) * r;
+  const c = Math.acos(Math.min(1, Math.sin(f1) * Math.sin(f2) + Math.cos(f1) * Math.cos(f2) * Math.cos(dl)));
+  const rs = RE + altKm, range = Math.sqrt(RE * RE + rs * rs - 2 * RE * rs * Math.cos(c));
+  const el = Math.atan2(Math.cos(c) - RE / rs, Math.sin(c)) / r;
+  const az = (Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) / r + 360) % 360;
+  return {el, az, range, central: c / r};
+}
+function smallCircle(la, lo, radDeg){
+  const r = Math.PI / 180, pts = [], d = radDeg * r, f = la * r, l = lo * r;
+  for (let b = 0; b <= 360; b += 4){
+    const br = b * r, f2 = Math.asin(Math.sin(f) * Math.cos(d) + Math.cos(f) * Math.sin(d) * Math.cos(br));
+    const l2 = l + Math.atan2(Math.sin(br) * Math.sin(d) * Math.cos(f), Math.cos(d) - Math.sin(f) * Math.sin(f2));
+    pts.push([f2 / r, ((l2 / r + 540) % 360) - 180]);
+  }
+  return pts;
+}
+function drawMap(cv){
+  if (!cv || cv.offsetParent === null) return;
+  const [g, w, h0] = sizeCanvas(cv);
+  const mw = Math.min(w, h0 * 2), h = mw / 2, ox = (w - mw) / 2;   // keep the 2:1 equirectangular aspect
+  g.clearRect(0, 0, w, h0); g.fillStyle = "#0d1a26"; g.fillRect(ox, 0, mw, h);
+  const X = lo => ox + (lo + 180) / 360 * mw, Y = la => (90 - la) / 180 * h;
+  g.strokeStyle = "#16283a"; g.lineWidth = 1;
+  for (let lo = -180; lo <= 180; lo += 30){ g.beginPath(); g.moveTo(X(lo), 0); g.lineTo(X(lo), h); g.stroke(); }
+  for (let la = -60; la <= 60; la += 30){ g.beginPath(); g.moveTo(X(-180), Y(la)); g.lineTo(X(180), Y(la)); g.stroke(); }
+  g.fillStyle = "#1b3247"; g.strokeStyle = "#2c4a66";
+  COAST.forEach(r => { g.beginPath(); r.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); g.fill(); g.stroke(); });
+  const gsl = mission.ground_station;
+  const poly = (pts, col, fill) => {           // break at the antimeridian
+    g.beginPath(); let prev = null;
+    pts.forEach(p => { const x = X(p[1]), y = Y(p[0]); if (prev && Math.abs(p[1] - prev[1]) > 180) g.moveTo(x, y); else if (prev) g.lineTo(x, y); else g.moveTo(x, y); prev = p; });
+    if (fill){ g.fillStyle = fill; g.fill(); } g.strokeStyle = col; g.stroke();
+  };
+  const alt = views.orbit ? (eng(views.orbit.alt) || 500) : 500;
+  if (gsl){
+    const minEl = (gsl.min_elev_deg || 0) * Math.PI / 180, rs = RE + alt;
+    const lam = Math.acos(RE / rs * Math.cos(minEl)) - minEl;   // visibility half-angle at min elevation
+    g.lineWidth = 1; g.setLineDash([4, 3]); poly(smallCircle(gsl.lat, gsl.lon, lam * 180 / Math.PI), "rgba(61,220,132,.7)"); g.setLineDash([]);
+    g.fillStyle = css("--ok"); g.fillRect(X(gsl.lon) - 4, Y(gsl.lat) - 4, 8, 8);
+    g.font = "11px " + css("--mono"); g.fillText(gsl.name || "GS", X(gsl.lon) + 7, Y(gsl.lat) - 6);
+  }
+  if (track.length){
+    g.lineWidth = 1.6; poly(track.map(p => [p[0], p[1]]), "rgba(78,161,255,.85)");
+    const [la, lo] = track[track.length - 1];
+    const fp = Math.acos(RE / (RE + alt)) * 180 / Math.PI;
+    g.lineWidth = 1; poly(smallCircle(la, lo, fp), "rgba(242,178,51,.55)", "rgba(242,178,51,.06)");
+    g.fillStyle = "#fff"; g.beginPath(); g.arc(X(lo), Y(la), 5, 0, 7); g.fill();
+    g.strokeStyle = css("--warn"); g.lineWidth = 2; g.beginPath(); g.arc(X(lo), Y(la), 8, 0, 7); g.stroke();
+  } else if (!views.orbit){ g.fillStyle = css("--ink-3"); g.font = "12px " + css("--sans"); g.fillText("TM definition has no orbit view", 12, 20); }
+}
+function orbitPanel(){
+  const o = views.orbit, gsl = mission.ground_station;
+  if (!o || !gsl){ $("orbKv").innerHTML = `<span class="k">orbit view</span><span class="v">not configured</span>`; return; }
+  const la = eng(o.lat), lo = eng(o.lon), alt = eng(o.alt) || 500;
+  if (la == null){ return; }
+  const gg = geo(gsl, la, lo, alt), vis = gg.el >= (gsl.min_elev_deg || 0);
+  let vel = "—";
+  if (track.length > 5){
+    const a = track[track.length - 6], b = track[track.length - 1], dt = b[2] - a[2];
+    const d = geo({lat: a[0], lon: a[1]}, b[0], b[1], 0).central * Math.PI / 180 * (RE + alt);
+    if (dt > 0) vel = (d / dt).toFixed(2) + " km/s ground-projected" + (d / dt > 9 ? " (sim time-accelerated)" : "");
+  }
+  const period = 2 * Math.PI * Math.sqrt(Math.pow(RE + alt, 3) / 398600.4418) / 60;
+  const ecl = o.eclipse && P[o.eclipse] ? P[o.eclipse].text : "—";
+  $("orbKv").innerHTML = [["Sub-satellite lat", la.toFixed(3) + " °"], ["Sub-satellite lon", lo.toFixed(3) + " °"], ["Altitude", alt.toFixed(1) + " km"],
+    ["Orbital period", period.toFixed(1) + " min"], ["Ground speed", vel], ["Illumination", ecl],
+    ["— Station", gsl.name], ["Elevation", `<span class="${vis ? "" : "v-STALE"}">${gg.el.toFixed(1)} °</span>`], ["Azimuth", gg.az.toFixed(1) + " °"],
+    ["Slant range", gg.range.toFixed(0) + " km"], ["Visibility", vis ? `<span style="color:var(--ok)">IN VIEW (≥ ${gsl.min_elev_deg || 0}°)</span>` : `<span class="v-STALE">below horizon — tabletop link</span>`],
+    ["Doppler @ 437 MHz", dopplerText()]].map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join("");
+  $("elev").textContent = gg.el.toFixed(1) + "°";
+  $("elev").className = "v " + (vis ? "" : "v-STALE");
+  $("orbSub").textContent = `${la.toFixed(2)}°, ${lo.toFixed(2)}° · ${vis ? "IN VIEW" : "below horizon"}`;
+  $("ovPos").textContent = `${la.toFixed(2)}°, ${lo.toFixed(2)}° · el ${gg.el.toFixed(1)}°`;
+}
+let lastRange = null;
+function dopplerText(){
+  const o = views.orbit, gsl = mission.ground_station; if (!o || !gsl || track.length < 2) return "—";
+  const a = track[track.length - 2], b = track[track.length - 1], dt = b[2] - a[2]; if (dt <= 0) return lastRange || "—";
+  const alt = eng(o.alt) || 500, r1 = geo(gsl, a[0], a[1], alt).range, r2 = geo(gsl, b[0], b[1], alt).range;
+  const rr = (r2 - r1) / dt;            // km/s
+  lastRange = `${(-rr / 299792.458 * 437e6 / 1e3).toFixed(2)} kHz (ṙ ${rr.toFixed(2)} km/s)`;
+  return lastRange;
+}
+
+// ------------------------------------------------------------ packet viewer
+let selFrame = 0;
+function renderPackets(){
+  $("pktList").innerHTML = frames.slice(0, 80).map((f, i) => `<tr style="cursor:pointer;${i === selFrame ? "background:#142336" : ""}" onclick="pickFrame(${i})">
+    <td>${utcT(f.t)}</td><td class="num">${f.counter ?? "—"}</td><td class="num">${f.length}</td>
+    <td>${f.valid ? `<span class="st OK">VALID</span>` : `<span class="st CRIT">${esc((f.errors || []).join(", "))}</span>`}</td></tr>`).join("");
+  dumpFrame(frames[selFrame]);
+}
+window.pickFrame = i => { selFrame = i; renderPackets(); };
+function dumpFrame(f){
+  if (!f || !f.hex){ return; }
+  const bytes = f.hex.match(/../g) || [];
+  const owner = {};
+  layout.forEach(p => { for (let k = 0; k < p.length; k++) owner[p.position + k] = owner[p.position + k] ? owner[p.position + k] + " / " + p.name : p.name; });
+  const sync = S && S.tm_frame_info ? S.tm_frame_info : null;
+  let out = "";
+  for (let r = 0; r < bytes.length; r += 16){
+    out += `<span style="color:var(--ink-3)">${r.toString(16).padStart(4, "0")}  </span>`;
+    for (let c = r; c < Math.min(r + 16, bytes.length); c++){
+      const cls = c < 4 ? "sync" : c >= bytes.length - 2 ? "crc" : owner[c] ? "f" : "";
+      const t = c < 4 ? "sync marker" : c >= bytes.length - 2 ? "CRC-16" : owner[c] || "";
+      out += `<span class="${cls}" title="${esc(t)}  [byte ${c}]">${bytes[c]}</span> `;
+    }
+    out += "\n";
+  }
+  $("pktDump").innerHTML = out;
+  $("pktSub").textContent = `${f.length} bytes · counter ${f.counter ?? "—"} · ${utcT(f.t)} · purple sync · cyan CRC · blue = parameter field`;
+}
+
+// ------------------------------------------------------------ telecommand
+function buildCmdList(){
+  const f = $("cmdSearch").value.toLowerCase();
+  $("cmdList").innerHTML = (S.commands || []).filter(c => !f || c.name.toLowerCase().includes(f) || (c.desc || "").toLowerCase().includes(f))
+    .map(c => `<button aria-selected="${selCmd && selCmd.name === c.name}" onclick="pickCmd('${c.name}')"><b>${c.name}</b>${c.critical ? `<span class="crit-tag">CRITICAL</span>` : ""}
+      <span class="d">PUS (${c.service},${c.subtype}) · ${esc(c.desc || "")}</span></button>`).join("");
+}
+$("cmdSearch").oninput = buildCmdList;
+window.pickCmd = n => {
+  selCmd = S.commands.find(c => c.name === n); armedUntil = 0; buildCmdList();
+  $("cmdTitle").textContent = selCmd.name + (selCmd.critical ? "  — CRITICAL" : "");
+  $("cmdSvc").textContent = `PUS service ${selCmd.service}, subtype ${selCmd.subtype}`;
+  $("cmdDesc").textContent = selCmd.desc || "";
+  $("cmdArgs").innerHTML = (selCmd.args || []).map(a => a.enum
+      ? `<div><label>${a.name}</label><select id="arg-${a.name}">${Object.entries(a.enum).map(([v, l]) => `<option value="${v}" ${String(a.default) === v ? "selected" : ""}>${v} · ${l}</option>`).join("")}</select></div>`
+      : `<div><label>${a.name} (${a.type}${a.min != null ? `, ${a.min}…${a.max}` : ""})</label><input id="arg-${a.name}" value="${a.default === "now" ? "now" : a.default ?? ""}" size="12"></div>`).join("")
+    || `<span style="color:var(--ink-3);font-size:12px">no arguments</span>`;
+  const v = selCmd.verify;
+  $("cmdVerify").textContent = v ? `Verifier: ${v.param} ${v.equals_arg ? "= " + v.equals_arg : v.increment ? "+" + v.increment : v.abs_below ? "|x| < " + v.abs_below : "< " + v.below} within ${v.timeout_s || 10} s` : "No telemetry verifier";
+  $("cmdSend").disabled = false; $("cmdSend").textContent = selCmd.critical ? "ARM" : "Send"; $("cmdSend").className = "btn" + (selCmd.critical ? " r" : "");
+  $("cmdOut").hidden = true; $("cmdEnc").innerHTML = "";
+};
+function cmdArgs(){ const o = {}; (selCmd.args || []).forEach(a => { o[a.name] = $("arg-" + a.name).value; }); return o; }
+$("cmdPreview").onclick = async () => {
+  if (!selCmd) return;
+  const r = await post("/api/cmd/preview", {name: selCmd.name, args: cmdArgs()});
+  if (r.outcome !== "OK"){ showOut($("cmdOut"), r); return; }
+  $("cmdEnc").innerHTML = [["PUS TC packet", r.packet], ["BD command segment", r.segment], ["TC transfer frame (FSN " + r.fsn + ")", r.frame], ["CLTU", r.cltu]]
+    .map(([k, v]) => `<label style="margin-top:6px">${k} · ${v.split(" ").length} B</label><div class="hex">${v}</div>`).join("");
+};
+$("cmdSend").onclick = async () => {
+  if (!selCmd) return;
+  if (selCmd.critical && Date.now() > armedUntil){
+    armedUntil = Date.now() + 10000; $("cmdSend").textContent = "EXECUTE"; $("cmdSend").className = "btn armed";
+    setTimeout(() => { if (Date.now() >= armedUntil && selCmd && selCmd.critical){ $("cmdSend").textContent = "ARM"; $("cmdSend").className = "btn r"; } }, 10100);
+    return;
+  }
+  const r = await post("/api/cmd", {name: selCmd.name, args: cmdArgs(), level: $("cmdLevel").value, confirm: selCmd.critical});
+  armedUntil = 0; if (selCmd.critical){ $("cmdSend").textContent = "ARM"; $("cmdSend").className = "btn r"; }
+  showOut($("cmdOut"), r);
+};
+let cmdHist = [];
+function onCmd(e){ const i = cmdHist.findIndex(c => c.id === e.id); if (i >= 0) cmdHist[i] = e; else cmdHist.unshift(e); renderCmds(); }
+function renderCmds(){
+  const args = a => Object.entries(a || {}).map(([k, v]) => `${k}=${v}`).join(" ");
+  $("cmdHist").innerHTML = cmdHist.map(c => `<tr><td>${c.id}</td><td>${utcT(c.stages[0][1])}</td><td><b>${c.name}</b></td><td>${esc(args(c.args))}</td>
+    <td>${c.level}</td><td>${c.seq}/${c.fsn}</td><td><div class="stages">${c.stages.map(s => `<span class="stg ${s[0]}" title="${utcT(s[1])} ${esc(s[2])}">${s[0]}</span>`).join("")}</div></td>
+    <td style="white-space:normal;color:var(--ink-2)">${esc(c.stages[c.stages.length - 1][2])}</td></tr>`).join("") || `<tr><td colspan="8" class="empty">No commands sent</td></tr>`;
+  $("ovCmds").innerHTML = cmdHist.slice(0, 8).map(c => `<tr><td>${utcT(c.stages[0][1])}</td><td><b>${c.name}</b> ${esc(args(c.args))}</td>
+    <td><span class="stg ${c.status}">${c.status}</span></td></tr>`).join("") || `<tr><td class="empty">No commands sent</td></tr>`;
+}
+$("rawSend").onclick = async () => showOut($("rawOut"), await post("/api/tc", {level: $("rawLevel").value, hex: $("rawHex").value, force: $("rawForce").checked}));
+
+// ------------------------------------------------------------ server tab
+$("connAll").onclick = () => post("/api/connect", {client: "all"});
+$("discAll").onclick = () => post("/api/disconnect", {client: "all"});
+$("saveEp").onclick = () => post("/api/endpoint", {host: $("host").value.trim(), ports: {control: +$("pControl").value,
+  monitoring: +$("pMonitoring").value, telecommand: +$("pTelecommand").value, telemetry: +$("pTelemetry").value}});
+function renderConn(){
+  for (const [n, v] of Object.entries(S.clients)){ const l = $("led-" + n); l.className = "led " + v.state; l.title = `${n}: ${v.state} ${v.host}:${v.port}`; }
+  $("connTable").innerHTML = Object.entries(S.clients).map(([n, v]) => `<tr><td>${n}</td><td><span class="st ${v.state === "CONNECTED" ? "OK" : v.state === "ERROR" ? "CRIT" : "STALE"}">${v.state}</span></td>
+    <td>${v.host}:${v.port}</td><td class="num">${v.stats.tx}</td><td class="num">${v.stats.rx}</td><td class="num">${v.stats.errors}</td><td class="num">${v.stats.connects}</td>
+    <td><button class="btn g" style="padding:1px 8px" onclick="post('/api/${v.state === "DISCONNECTED" ? "connect" : "disconnect"}',{client:'${n}'})">${v.state === "DISCONNECTED" ? "Connect" : "Disconnect"}</button></td></tr>`).join("");
+}
+function buildControlForm(){
+  $("ctlForm").innerHTML = Object.entries(S.control_parameters).map(([n, d]) => `<div><label><input type="checkbox" id="cc-${n}"> ${n}${d.unit ? " (" + d.unit + ")" : ""}</label>` +
+    (d.type === "enum" ? `<select id="cv-${n}">${d.values.map(v => `<option ${v === d.default ? "selected" : ""}>${v}</option>`).join("")}</select>`
+                       : `<input id="cv-${n}" value="${d.default}" size="11" title="${d.min} … ${d.max}">`) + `</div>`).join("");
+}
+$("ctlSend").onclick = async () => {
+  const params = {};
+  for (const [n, d] of Object.entries(S.control_parameters)) if ($("cc-" + n).checked){ const v = $("cv-" + n).value; params[n] = d.type === "enum" ? v : Number(v); }
+  showOut($("ctlOut"), await post("/api/control", {params, force: $("ctlForce").checked}));
+};
+async function monRequest(){
+  const names = $("monNames").value.split(",").map(s => s.trim()).filter(Boolean);
+  const r = await post("/api/monitor", {params: names});
+  showOut($("monOut"), r);
+  $("monTable").innerHTML = r.outcome === "OK" ? Object.entries(r.body.values).map(([k, v]) => `<tr><td>${esc(k)}</td><td class="num">${esc(v)}</td></tr>`).join("") : "";
+}
+$("monSend").onclick = monRequest;
+setInterval(() => { if ($("monAuto").checked) monRequest(); }, 5000);
+
+// TM controls
+$("tmStart").onclick = async () => showOut($("tmOut"), await post("/api/tm/start"));
+$("tmStop").onclick = async () => showOut($("tmOut"), await post("/api/tm/stop"));
+$("cfgLoad").onclick = async () => showOut($("tmOut"), await post("/api/tm/config", {path: $("cfgSel").value}));
+$("cfgFile").onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  let inline; try { inline = JSON.parse(await f.text()); } catch(e){ showOut($("tmOut"), {outcome: "LOCAL_REJECT", detail: "not valid JSON: " + e.message}); return; }
+  showOut($("tmOut"), await post("/api/tm/config", {inline}));
+};
+
+// ------------------------------------------------------------ event log
+function logLine(ev){
+  const d = ev.data || {};
+  if (ev.kind === "tm") return;
+  const det = ev.kind === "cmd" ? `${d.name} → ${d.status} ${d.stages ? d.stages[d.stages.length - 1][2] : ""}`
+    : ev.kind === "alarm" ? (d.param ? `${d.param} ${d.active ? d.severity : "returned to limits"} ${d.value ?? ""}` : `acknowledged ${d.acked} (${d.count})`)
+    : d.action ? `${d.action}: ${d.outcome}${d.detail ? " — " + d.detail : ""}`
+    : d.state ? `${d.state} ${d.detail || ""}` : d.type ? `${d.type} (${d.octets} B)` : d.detail || JSON.stringify(d);
+  const sev = ev.kind === "error" || /NACK|FAIL|TIMEOUT|CRIT/.test(det) ? "v-CRIT" : /WARN|LOCAL_REJECT|DISCONNECTED/.test(det) ? "v-WARN" : "";
+  logRows.unshift({src: ev.client, html: `<tr data-src="${ev.client}"><td>${utcT(ev.t)}</td><td>${ev.client}</td><td>${ev.kind}</td><td class="${sev}" style="white-space:normal">${esc(det)}</td></tr>`});
+  logRows.length = Math.min(logRows.length, 500);
+  renderLog();
+}
+function renderLog(){
+  const f = $("logFilter").value;
+  $("logT").innerHTML = logRows.filter(r => !f || r.src === f).slice(0, 300).map(r => r.html).join("");
+  $("ovEvents").innerHTML = logRows.filter(r => !/>rx<|>tx</.test(r.html)).slice(0, 10).map(r => r.html).join("");
+}
+$("logFilter").onchange = renderLog;
+
+// ------------------------------------------------------------ render loop
+function drawAll(){
+  const t = selTab();
+  if (t === "ov"){ drawAtt($("att3dOv"), false); drawMap($("mapOv"));
+    plotDefs.slice(0, 2).forEach((d, i) => drawPlot($("plot-ov" + i), d.params, 300, $("lg-ov" + i))); }
+  if (t === "att"){ drawAtt($("att3d"), true);
+    if (views.attitude){ drawPlot($("plot-rates"), views.attitude.rates || [], 300, $("lg-rates")); drawPlot($("plot-euler"), ["~Roll", "~Pitch", "~Yaw"], 300, $("lg-euler")); } }
+  if (t === "orb") drawMap($("map"));
+  if (t === "plt") plotDefs.forEach((d, i) => drawPlot($("plot-p" + i), d.params, +$("plotWin").value, $("lg-p" + i)));
+}
+function loop(){ drawAll(); requestAnimationFrame(loop); }
+setInterval(() => { attPanel(); orbitPanel(); renderGauges(); }, 500);
+
+// ------------------------------------------------------------ boot
+let refreshPending = false;
+function refreshSoon(){ if (!refreshPending){ refreshPending = true; setTimeout(() => { refreshPending = false; refreshState(); }, 400); } }
+async function refreshState(){
+  S = await (await fetch("/api/state")).json();
+  renderConn(); alarms = S.alarms || []; renderAlarms();
+}
+function applyLayout(l, v, m){
+  layout = l; views = v || {}; mission = m || {};
+  $("missionName").textContent = mission.name ? `${mission.name} · MCC` : "CORTEX ground station";
+  $("gsName").textContent = mission.ground_station ? mission.ground_station.name : "—";
+  buildCards(); buildPlots(); $("gauges").innerHTML = ""; renderGauges();
+}
+(async () => {
+  await refreshState();
+  applyLayout(S.tm_layout, S.views, S.mission);
+  buildControlForm(); buildCmdList();
+  cmdHist = S.cmd_history || []; renderCmds();
+  const c = S.clients;
+  $("host").value = c.control.host; $("pControl").value = c.control.port; $("pMonitoring").value = c.monitoring.port;
+  $("pTelecommand").value = c.telecommand.port; $("pTelemetry").value = c.telemetry.port;
+  (S.log || []).forEach(logLine);
+  // back-fill plots from the server archive so a reload does not start empty
+  const names = layout.filter(p => !p.enum).map(p => p.name);
+  if (names.length){
+    const hist = await (await fetch("/api/history?window=3600&p=" + encodeURIComponent(names.join(",")))).json();
+    for (const [n, s] of Object.entries(hist)) series[n] = s;
+  }
+  if (S.latest_tm && S.latest_tm.valid) onTm(S.latest_tm);
+  ["att3d", "att3dOv"].forEach(id => wireOrbitCam($(id)));
+  document.querySelectorAll("canvas[id^=plot]").forEach(wireHover);
+  try { const t = localStorage.getItem("gs.tab"); if (t) selectTab(t); } catch(e) {}
+  const es = new EventSource("/events");
+  es.addEventListener("tm", ev => onTm(JSON.parse(ev.data).data));
+  es.addEventListener("layout", ev => { const d = JSON.parse(ev.data).data; applyLayout(d.tm_layout, d.views, d.mission); track.length = 0; refreshState(); });
+  es.addEventListener("cmd", ev => { const e = JSON.parse(ev.data); onCmd(e.data); logLine(e); });
+  es.addEventListener("alarm", ev => { logLine(JSON.parse(ev.data)); refreshSoon(); });
+  ["status", "tx", "rx", "error", "result", "config"].forEach(k => es.addEventListener(k, ev => {
+    const e = JSON.parse(ev.data); logLine(e);
+    if (k === "status") refreshSoon();
+    if (k === "rx" || k === "tx"){ const l = $("led-" + e.client); if (l){ l.classList.remove("blink"); void l.offsetWidth; l.classList.add("blink"); } }
+  }));
+  setInterval(refreshSoon, 3000);
+  loop();
+})();
+</script>
+</body>
+</html>

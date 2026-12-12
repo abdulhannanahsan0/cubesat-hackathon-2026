@@ -1,0 +1,38 @@
+========================================================================================
+   📖 GUIDE: report_generator.py — Automated Multi-Subsystem Mission Report Compiler
+   Module: sat_payload/mission/report_generator.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Har pass ya mission survey complete hone ke baad ye module ek **Comprehensive Mission Report**
+     compile karke `/mission_data/reports/REPORT_<timestamp>.txt` mein save karta ha.
+   - Report contents:
+     * Mission Timestamp & UTC Date
+     * MicroSD Storage stats (Free MB / Total MB / State)
+     * Total Onboard Files count & Total KB
+     * Thermal Survey stats (Min, Max, Avg Temp, Hotspot Centroid)
+     * COMINT Intelligence stats (Emitters found, primary frequency, modulation classification, SNR).
+
+2. PRESENTATION / OPERATOR BENEFIT:
+   - Operator ko alag-alag 10 files open karne ki zaroorat nahi parti; ye single report poore
+     payload survey ka instant 360-degree overview provide kar deti ha.
+
+3. STANDALONE TEST:
+   ```bash
+   python -c "
+   from storage.mission_storage import MissionStorage
+   from storage.manifest_manager import ManifestManager
+   from mission.report_generator import ReportGenerator
+
+   cfg = {'system': {'base_data_dir': 'test_mission_data'}}
+   st = MissionStorage(cfg)
+   mf = ManifestManager('test_mission_data')
+   rg = ReportGenerator(cfg, st, mf)
+   status, details = rg.generate_mission_report(
+       thermal_data={'max_temp_c': 48.5, 'min_temp_c': 22.0, 'avg_temp_c': 28.5, 'hotspot_x': 16, 'hotspot_y': 12},
+       comint_data={'num_emitters': 2, 'primary_freq_hz': 2412000000, 'primary_mod': 'QPSK', 'confidence': 94.2, 'primary_snr': 16.5}
+   )
+   print('Report Generation Result:', status.name, details)
+   "
+   ```
+========================================================================================

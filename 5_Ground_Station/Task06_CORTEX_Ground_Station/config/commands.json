@@ -1,0 +1,25 @@
+{
+  "_comment": "Telecommand database (like a Yamcs MDB / COSMOS cmd definition). Each command becomes a PUS TC packet -> BD segment -> TC transfer frame -> CLTU. 'verify' is checked against incoming telemetry after the server ACK: equals_arg (parameter equals an argument), increment (counter rises by n), below / abs_below (value threshold). 'critical' commands need an explicit ARM before EXECUTE in the GUI.",
+  "defaults": {"apid": 16, "source_id": 1, "scid": 171, "vcid": 0, "map_id": 0, "level": "cltu", "randomise": true},
+  "commands": [
+    {"name": "PING", "service": 17, "subtype": 1, "desc": "Are-you-alive test (PUS 17,1)", "args": [],
+     "verify": {"param": "TC Accepted", "increment": 1, "timeout_s": 8}},
+    {"name": "SET_MODE", "service": 8, "subtype": 48, "desc": "Change spacecraft operating mode",
+     "args": [{"name": "mode", "type": "u8", "enum": {"0": "SAFE", "1": "NOMINAL", "2": "SCIENCE", "3": "DOWNLINK"}, "default": 1}],
+     "verify": {"param": "Spacecraft Mode", "equals_arg": "mode", "timeout_s": 10}},
+    {"name": "HEATER", "service": 8, "subtype": 49, "desc": "Battery heater on/off",
+     "args": [{"name": "state", "type": "u8", "enum": {"0": "OFF", "1": "ON"}, "default": 1}],
+     "verify": {"param": "Heater", "equals_arg": "state", "timeout_s": 10}},
+    {"name": "ADCS_DETUMBLE", "service": 8, "subtype": 32, "desc": "B-dot detumbling: damp body rates",
+     "args": [{"name": "duration_s", "type": "u16", "min": 10, "max": 600, "default": 60}],
+     "verify": {"param": "Rate Z", "abs_below": 0.6, "timeout_s": 90}},
+    {"name": "TIME_SYNC", "service": 8, "subtype": 7, "desc": "Set the OBC clock to ground UTC",
+     "args": [{"name": "utc_s", "type": "u32", "default": "now"}],
+     "verify": {"param": "TC Accepted", "increment": 1, "timeout_s": 8}},
+    {"name": "CAPTURE_IMAGE", "service": 8, "subtype": 97, "desc": "Optical payload capture",
+     "args": [{"name": "delay_s", "type": "u16", "min": 0, "max": 3600, "default": 15}],
+     "verify": {"param": "TC Accepted", "increment": 1, "timeout_s": 8}},
+    {"name": "REBOOT_OBC", "service": 8, "subtype": 1, "critical": true, "desc": "Reset the on-board computer",
+     "args": [], "verify": {"param": "Uptime", "below": 0.01, "timeout_s": 20}}
+  ]
+}

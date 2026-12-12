@@ -1,0 +1,45 @@
+{
+  "instrument": "Optical Camera",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "exposure_mode": "auto",
+  "iso": 100,
+  "gps": {
+    "lat": 31.5204,
+    "lon": 74.3587,
+    "alt_m": 240.0
+  },
+  "adcs": {
+    "plan": "1",
+    "adcs_t": 1791442225.131,
+    "q": [
+      0.3707,
+      0.0612,
+      -0.036,
+      -0.926
+    ],
+    "rpy_deg": [
+      6.46,
+      4.97,
+      -136.09
+    ],
+    "gyro_dps": [
+      -2.54,
+      0.11,
+      6.0
+    ],
+    "att_valid": true,
+    "rates_valid": true,
+    "time_valid": true,
+    "payload_time": 1791442225.137
+  },
+  "plan": "1",
+  "captured_utc": "2026-10-08T06:50:25Z",
+  "filepath": "OPT_20261008_115025.jpg",
+  "saved_timestamp": 1791442225.1814,
+  "utc_datetime": "2026-10-08T06:50:25Z",
+  "channel_policy": 0,
+  "ground_rx_utc": "2026-10-08T06:50:25.489+00:00"
+}

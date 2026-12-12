@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CORTEX Ground Station</title>
+<style>
+:root{
+  --bg:#121314; --surface:#1a1b1d; --surface-2:#232427; --line:#34363a;
+  --ink:#f1f1ee; --ink-2:#c4c4bd; --ink-3:#8b8c86;
+  --ok:#22a559; --warn:#e5a50a; --bad:#d64545; --accent:#3d8bfd; --idle:#6b6d70;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans)}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0 8px 0 0}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 12px var(--mono);padding:3px 9px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--idle)}
+.CONNECTED .dot{background:var(--ok)} .CONNECTING .dot{background:var(--warn)} .ERROR .dot{background:var(--bad)}
+.flash{animation:fl .5s}
+@keyframes fl{from{box-shadow:0 0 0 2px var(--accent)}to{box-shadow:none}}
+nav{display:flex;gap:2px;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--ink-3);padding:10px 14px;font:500 13px var(--sans);cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--accent)}
+main{padding:16px}
+section{display:none} section.on{display:block}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+h2{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin:0 0 10px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+label{display:block;font-size:12px;color:var(--ink-2);margin-bottom:3px}
+input,select,textarea{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:13px var(--mono)}
+input[type=checkbox]{width:auto}
+textarea{width:100%;min-height:74px;resize:vertical}
+button.b{background:var(--accent);color:#fff;border:0;border-radius:4px;padding:7px 13px;font-weight:600;cursor:pointer}
+button.g{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:7px 13px;cursor:pointer}
+.outcome{font:600 13px var(--mono);padding:8px 10px;border-radius:4px;margin-top:10px;background:var(--surface-2);border-left:4px solid var(--idle);word-break:break-word}
+.outcome.OK{border-color:var(--ok)} .outcome.NACK{border-color:var(--bad)} .outcome.LOCAL_REJECT{border-color:var(--warn)}
+.outcome.TIMEOUT,.outcome.COMM_FAILURE,.outcome.INVALID_RESPONSE{border-color:var(--bad);color:#ffb3b3}
+.stats{display:flex;flex-wrap:wrap;gap:8px 20px;font:13px var(--mono);color:var(--ink-2)}
+.stats b{color:var(--ink)}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr))}
+.tm{background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:10px;position:relative}
+.tm .n{font-size:12px;color:var(--ink-2);padding-right:58px}
+.tm .v{font:600 22px var(--mono);margin:4px 0 2px}
+.tm .u{font-size:13px;color:var(--ink-3);margin-left:4px;font-weight:400}
+.tm .r{font:11px var(--mono);color:var(--ink-3)}
+.st{position:absolute;top:8px;right:8px;font:600 10px var(--mono);padding:1px 6px;border-radius:3px;border:1px solid var(--line)}
+.st.OK{color:var(--ok);border-color:var(--ok)} .st.LIMIT{color:var(--warn);border-color:var(--warn)}
+.st.INVALID,.st.STALE{color:var(--bad);border-color:var(--bad)}
+.grp{font-size:11px;color:var(--ink-3);text-transform:uppercase;letter-spacing:.06em;margin:12px 0 6px}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:12.5px var(--mono)}
+th{text-align:left;color:var(--ink-3);font-weight:500;padding:4px 8px;border-bottom:1px solid var(--line)}
+td{padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.k-error td,.k-result td.bad{color:#ffb3b3}
+.hexout{font:12px var(--mono);word-break:break-all;color:var(--ink-2)}
+.muted{color:var(--ink-3);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>CORTEX Ground Station</h1>
+  <span class="pill" id="pill-control"><span class="dot"></span>CONTROL</span>
+  <span class="pill" id="pill-monitoring"><span class="dot"></span>MONITORING</span>
+  <span class="pill" id="pill-telecommand"><span class="dot"></span>TC</span>
+  <span class="pill" id="pill-telemetry"><span class="dot"></span>TM</span>
+  <button class="b" id="connAll">Connect all</button>
+  <button class="g" id="discAll">Disconnect all</button>
+</header>
+<nav role="tablist">
+  <button role="tab" data-t="tm" aria-selected="true">Telemetry</button>
+  <button role="tab" data-t="tc" aria-selected="false">Telecommand</button>
+  <button role="tab" data-t="ctl" aria-selected="false">Control</button>
+  <button role="tab" data-t="mon" aria-selected="false">Monitoring</button>
+  <button role="tab" data-t="conn" aria-selected="false">Connections</button>
+  <button role="tab" data-t="log" aria-selected="false">Log</button>
+</nav>
+<main>
+
+<section id="s-tm" class="on">
+  <div class="card">
+    <h2>TM client</h2>
+    <div class="row">
+      <button class="b" id="tmStart">Start TM monitoring</button>
+      <button class="g" id="tmStop">Stop TM monitoring</button>
+      <div><label for="cfgSel">Telemetry definition (JSON)</label>
+        <select id="cfgSel"><option>config/tm_config.json</option><option>config/tm_config_10params.json</option></select></div>
+      <button class="g" id="cfgLoad">Load</button>
+      <div><label for="cfgFile">…or any JSON file</label><input type="file" id="cfgFile" accept=".json,application/json"></div>
+    </div>
+    <div class="outcome" id="tmOut" hidden></div>
+    <div class="stats" style="margin-top:12px">
+      <span>config <b id="cfgName">—</b></span><span>parameters <b id="nParams">0</b></span>
+      <span>frames <b id="sF">0</b></span><span>valid <b id="sV">0</b></span><span>invalid <b id="sI">0</b></span>
+      <span>gaps <b id="sG">0</b></span><span>counter <b id="sC">—</b></span><span>last error <b id="sE">—</b></span>
+    </div>
+  </div>
+  <div id="tmGrid"></div>
+</section>
+
+<section id="s-tc">
+  <div class="card">
+    <h2>Generate from fields (PUS TC → BD segment → TC frame → CLTU)</h2>
+    <div class="row">
+      <div><label for="fApid">APID</label><input id="fApid" value="16" size="5"></div>
+      <div><label for="fSvc">Service</label><input id="fSvc" value="8" size="4"></div>
+      <div><label for="fSub">Subtype</label><input id="fSub" value="10" size="4"></div>
+      <div><label for="fData">App data (hex)</label><input id="fData" value="0007" size="14"></div>
+      <div><label for="fScid">SCID</label><input id="fScid" value="171" size="5"></div>
+      <div><label for="fVcid">VCID</label><input id="fVcid" value="0" size="3"></div>
+      <div><label for="fMap">MAP</label><input id="fMap" value="0" size="3"></div>
+      <div><label for="fFsn">FSN</label><input id="fFsn" value="0" size="4"></div>
+      <div><label><input type="checkbox" id="fRand" checked> randomise</label></div>
+      <button class="g" id="tcBuild">Generate</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Send</h2>
+    <div class="row">
+      <div><label for="tcLevel">TC data type</label>
+        <select id="tcLevel"><option value="segment">BD command segment</option><option value="frame">TC transfer frame</option>
+                <option value="cltu" selected>Complete CLTU</option></select></div>
+      <label><input type="checkbox" id="tcForce"> send even if local validation fails</label>
+    </div>
+    <label for="tcHex" style="margin-top:10px">Hex (generated or pasted)</label>
+    <textarea id="tcHex" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px"><button class="b" id="tcSend">Send TC</button></div>
+    <div class="outcome" id="tcOut" hidden></div>
+  </div>
+  <div class="card"><h2>Transmission history</h2><div class="wrap"><table><thead><tr><th>Time</th><th>Level</th><th>Octets</th><th>Outcome</th><th>Detail</th></tr></thead><tbody id="tcHist"></tbody></table></div></div>
+</section>
+
+<section id="s-ctl">
+  <div class="card">
+    <h2>Server configuration (Control client)</h2>
+    <div class="muted" style="margin-bottom:8px">Tick the parameters to send. The server validates and answers ACK or NACK.</div>
+    <div class="row" id="ctlForm"></div>
+    <div class="row" style="margin-top:10px">
+      <button class="b" id="ctlSend">Send configuration</button>
+      <label><input type="checkbox" id="ctlForce"> skip local range check</label>
+    </div>
+    <div class="outcome" id="ctlOut" hidden></div>
+  </div>
+</section>
+
+<section id="s-mon">
+  <div class="card">
+    <h2>Monitoring request</h2>
+    <div class="row">
+      <div><label for="monNames">Parameter names (comma separated)</label><input id="monNames" value="ALL" size="48"></div>
+      <button class="b" id="monSend">Request</button>
+    </div>
+    <div class="outcome" id="monOut" hidden></div>
+    <div class="wrap"><table style="margin-top:10px"><thead><tr><th>Parameter</th><th>Value</th></tr></thead><tbody id="monTable"></tbody></table></div>
+  </div>
+</section>
+
+<section id="s-conn">
+  <div class="card">
+    <h2>Server endpoint</h2>
+    <div class="row">
+      <div><label for="host">Server IP</label><input id="host" size="16"></div>
+      <div><label for="pControl">Control port</label><input id="pControl" size="6"></div>
+      <div><label for="pMonitoring">Monitoring port</label><input id="pMonitoring" size="6"></div>
+      <div><label for="pTelecommand">TC port</label><input id="pTelecommand" size="6"></div>
+      <div><label for="pTelemetry">TM port</label><input id="pTelemetry" size="6"></div>
+      <button class="b" id="saveEp">Apply</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Connections</h2>
+    <div class="wrap"><table><thead><tr><th>Client</th><th>State</th><th>Endpoint</th><th>Sent</th><th>Received</th><th>Errors</th><th>Connects</th><th></th></tr></thead><tbody id="connTable"></tbody></table></div>
+  </div>
+</section>
+
+<section id="s-log">
+  <div class="card"><h2>Event log (connections, transmissions, receptions, errors, outcomes)</h2>
+    <div class="wrap"><table><thead><tr><th>Time</th><th>Client</th><th>Event</th><th>Detail</th></tr></thead><tbody id="logT"></tbody></table></div></div>
+</section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let S = null, layout = [], lastUpd = {}, logRows = [];
+
+async function post(path, body){
+  const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body||{})});
+  return r.json();
+}
+function showOutcome(el, r){
+  el.hidden = false;
+  el.className = "outcome " + r.outcome;
+  const label = {OK:"OK", NACK:"NACK — rejected by server", LOCAL_REJECT:"NOT SENT — failed local validation",
+                 TIMEOUT:"NO RESPONSE (timeout)", COMM_FAILURE:"COMMUNICATION FAILURE", INVALID_RESPONSE:"INVALID RESPONSE"}[r.outcome] || r.outcome;
+  el.textContent = `${label}${r.detail ? " · " + r.detail : ""}${r.rtt_ms != null ? " · " + r.rtt_ms + " ms" : ""}`;
+}
+
+// ---------------------------------------------------------------- tabs
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => {
+  document.querySelectorAll("nav button").forEach(x => x.setAttribute("aria-selected", x === b));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === "s-" + b.dataset.t));
+});
+
+// --------------------------------------------------------- connections
+$("connAll").onclick = () => post("/api/connect", {client:"all"});
+$("discAll").onclick = () => post("/api/disconnect", {client:"all"});
+$("saveEp").onclick = () => post("/api/endpoint", {host:$("host").value.trim(), ports:{
+  control:+$("pControl").value, monitoring:+$("pMonitoring").value, telecommand:+$("pTelecommand").value, telemetry:+$("pTelemetry").value}});
+function renderConn(){
+  const c = S.clients;
+  for (const [n, v] of Object.entries(c)){
+    const p = $("pill-" + n); p.className = "pill " + v.state; p.title = `${v.state} ${v.host}:${v.port}`;
+  }
+  $("connTable").innerHTML = Object.entries(c).map(([n, v]) => `<tr><td>${n}</td><td>${v.state}</td><td>${v.host}:${v.port}</td>
+    <td>${v.stats.tx}</td><td>${v.stats.rx}</td><td>${v.stats.errors}</td><td>${v.stats.connects}</td>
+    <td><button class="g" onclick="post('/api/${v.state === "DISCONNECTED" ? "connect" : "disconnect"}',{client:'${n}'})">
+      ${v.state === "DISCONNECTED" ? "Connect" : "Disconnect"}</button></td></tr>`).join("");
+}
+
+// ------------------------------------------------------------- control
+function buildControlForm(){
+  $("ctlForm").innerHTML = Object.entries(S.control_parameters).map(([n, d]) => {
+    const inp = d.type === "enum"
+      ? `<select id="cv-${n}">${d.values.map(v => `<option ${v === d.default ? "selected" : ""}>${v}</option>`).join("")}</select>`
+      : `<input id="cv-${n}" value="${d.default}" size="12" title="${d.min} … ${d.max}">`;
+    return `<div><label><input type="checkbox" id="cc-${n}"> ${n}${d.unit ? " (" + d.unit + ")" : ""}</label>${inp}
+            <div class="muted">${d.type === "enum" ? d.values.join(" / ") : d.min + " … " + d.max}</div></div>`;
+  }).join("");
+}
+$("ctlSend").onclick = async () => {
+  const params = {};
+  for (const [n, d] of Object.entries(S.control_parameters))
+    if ($("cc-" + n).checked){ const v = $("cv-" + n).value; params[n] = d.type === "enum" ? v : Number(v); }
+  showOutcome($("ctlOut"), await post("/api/control", {params, force:$("ctlForce").checked}));
+};
+
+// ---------------------------------------------------------- monitoring
+$("monSend").onclick = async () => {
+  const names = $("monNames").value.split(",").map(s => s.trim()).filter(Boolean);
+  const r = await post("/api/monitor", {params:names});
+  showOutcome($("monOut"), r);
+  $("monTable").innerHTML = r.outcome === "OK"
+    ? Object.entries(r.body.values).map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("") : "";
+};
+
+// ---------------------------------------------------------- telecommand
+let built = null;
+$("tcBuild").onclick = async () => {
+  built = await post("/api/tc/build", {apid:+$("fApid").value, service:+$("fSvc").value, subtype:+$("fSub").value,
+    app_data:$("fData").value, scid:+$("fScid").value, vcid:+$("fVcid").value, map_id:+$("fMap").value,
+    fsn:+$("fFsn").value, randomise:$("fRand").checked});
+  if (built.outcome !== "OK"){ showOutcome($("tcOut"), built); return; }
+  $("tcHex").value = built[$("tcLevel").value];
+};
+$("tcLevel").onchange = () => { if (built && built.outcome === "OK") $("tcHex").value = built[$("tcLevel").value]; };
+$("tcSend").onclick = async () => {
+  const level = $("tcLevel").value;
+  const r = await post("/api/tc", {level, hex:$("tcHex").value, force:$("tcForce").checked});
+  showOutcome($("tcOut"), r);
+  const n = $("tcHex").value.replace(/[^0-9a-f]/gi, "").length / 2;
+  $("tcHist").insertAdjacentHTML("afterbegin", `<tr><td>${new Date().toLocaleTimeString()}</td><td>${level}</td><td>${n}</td>
+    <td>${r.outcome}</td><td>${esc(r.detail || "")}</td></tr>`);
+};
+
+// ----------------------------------------------------------- telemetry
+$("tmStart").onclick = async () => showOutcome($("tmOut"), await post("/api/tm/start"));
+$("tmStop").onclick = async () => showOutcome($("tmOut"), await post("/api/tm/stop"));
+$("cfgLoad").onclick = async () => showOutcome($("tmOut"), await post("/api/tm/config", {path:$("cfgSel").value}));
+$("cfgFile").onchange = async ev => {
+  const f = ev.target.files[0]; if (!f) return;
+  let inline; try { inline = JSON.parse(await f.text()); }
+  catch(e){ showOutcome($("tmOut"), {outcome:"LOCAL_REJECT", detail:"not valid JSON: " + e.message}); return; }
+  showOutcome($("tmOut"), await post("/api/tm/config", {inline}));
+};
+function key(name){ return "p-" + name.replace(/[^a-z0-9]/gi, "_"); }
+function buildGrid(){
+  // One display element per configured parameter, grouped — rebuilt whenever the JSON changes.
+  const groups = {};
+  layout.forEach(p => (groups[p.group || "Telemetry"] ||= []).push(p));
+  $("tmGrid").innerHTML = Object.entries(groups).map(([g, ps]) => `<div class="grp">${esc(g)}</div><div class="grid">` +
+    ps.map(p => `<div class="tm" id="${key(p.name)}" title="pos ${p.position} · ${p.length} B ${p.dataType} ${p.endianness} · eq: ${esc(p.equation)}">
+      <span class="st STALE">NO DATA</span><div class="n">${esc(p.name)}</div>
+      <div class="v">—<span class="u">${esc(p.unit)}</span></div><div class="r">raw — · never updated</div></div>`).join("") + "</div>").join("");
+  $("nParams").textContent = layout.length;
+  lastUpd = {};
+}
+function onTm(d){
+  const st = d.stats || {};
+  $("sF").textContent = st.frames ?? 0; $("sV").textContent = st.valid ?? 0; $("sI").textContent = st.invalid ?? 0;
+  $("sG").textContent = st.gaps ?? 0; $("sE").textContent = st.last_error || "—";
+  if (!d.valid) return;                                   // invalid frames are counted, never displayed
+  $("sC").textContent = d.counter ?? "—";
+  for (const p of d.params || []){
+    const el = $(key(p.name)); if (!el) continue;
+    const raw = typeof p.raw === "number" && Number.isInteger(p.raw) ? `${p.raw} (0x${(p.raw >>> 0).toString(16).toUpperCase()})` : p.raw;
+    el.querySelector(".st").className = "st " + p.status; el.querySelector(".st").textContent = p.status;
+    el.querySelector(".v").innerHTML = `${esc(p.text ?? "—")}<span class="u">${esc(p.unit)}</span>`;
+    lastUpd[p.name] = Date.now();
+    el.querySelector(".r").textContent = `raw ${raw}`;
+    el.classList.remove("flash"); void el.offsetWidth; el.classList.add("flash");
+  }
+}
+setInterval(() => {                                       // update indication + staleness
+  const now = Date.now();
+  layout.forEach(p => {
+    const el = $(key(p.name)); if (!el || !lastUpd[p.name]) return;
+    const age = (now - lastUpd[p.name]) / 1000;
+    const r = el.querySelector(".r"); r.textContent = r.textContent.replace(/ · .*$/, "") + ` · ${age.toFixed(1)} s ago`;
+    if (age > 5){ const s = el.querySelector(".st"); s.className = "st STALE"; s.textContent = "STALE"; }
+  });
+}, 500);
+
+// ----------------------------------------------------------------- log
+function logLine(ev){
+  const d = ev.data, det = d.detail || d.state ? `${d.state || ""} ${d.detail || ""}` :
+      d.action ? `${d.action}: ${d.outcome}${d.detail ? " — " + d.detail : ""}` : d.type ? `${d.type} (${d.octets} B)` : JSON.stringify(d);
+  logRows.unshift(`<tr class="k-${ev.kind}"><td>${new Date(ev.t*1000).toLocaleTimeString()}</td><td>${ev.client}</td><td>${ev.kind}</td><td>${esc(det)}</td></tr>`);
+  logRows.length = Math.min(logRows.length, 300);
+  $("logT").innerHTML = logRows.join("");
+}
+
+// -------------------------------------------------------------- wiring
+let refreshPending = false;
+function refreshSoon(){ if (!refreshPending){ refreshPending = true; setTimeout(() => { refreshPending = false; refresh(); }, 400); } }
+setInterval(refreshSoon, 2000);                           // counters keep moving while TM streams
+async function refresh(){
+  S = await (await fetch("/api/state")).json();
+  renderConn();
+  $("cfgName").textContent = S.tm_config;
+  $("sF").textContent = S.tm_stats.frames;
+}
+(async () => {
+  await refresh();
+  layout = S.tm_layout; buildGrid(); buildControlForm();
+  const c = S.clients;
+  $("host").value = c.control.host; $("pControl").value = c.control.port; $("pMonitoring").value = c.monitoring.port;
+  $("pTelecommand").value = c.telecommand.port; $("pTelemetry").value = c.telemetry.port;
+  S.log.forEach(logLine);
+  const es = new EventSource("/events");
+  es.addEventListener("tm", ev => onTm(JSON.parse(ev.data).data));
+  es.addEventListener("layout", ev => { layout = JSON.parse(ev.data).data.tm_layout; buildGrid(); refresh(); });
+  ["status","tx","rx","error","result","config"].forEach(k => es.addEventListener(k, ev => {
+    const e = JSON.parse(ev.data); logLine(e);
+    if (k === "status" || k === "tx" || k === "rx") refreshSoon();
+    if (k === "rx" || k === "tx"){ const p = $("pill-" + e.client); if (p){ p.classList.remove("flash"); void p.offsetWidth; p.classList.add("flash"); } }
+  }));
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+========================================================================================
+   📖 GUIDE: amc_classifier.py — 24-Class AI Automatic Modulation Classifier (AMC)
+   Module: sat_payload/comint/amc_classifier.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Ye deep learning model ONNX Runtime engine par run karta ha aur RF signal ki modulation classify karta ha.
+   - **24 Modulation Classes**:
+     `OOK, 4ASK, 8ASK, BPSK, QPSK, 8PSK, 16PSK, 32PSK, 16APSK, 32APSK, 64APSK, 128APSK,`
+     `16QAM, 32QAM, 64QAM, 128QAM, 256QAM, AM-SSB-WC, AM-SSB-SC, AM-DSB-WC, AM-DSB-SC, FM, GMSK, OQPSK`
+
+2. CRITICAL ENGINEERING SAFEGUARDS:
+   - **SNR Quality Gate ($\text{SNR} \ge 6.0\text{ dB}$)**: Agar signal ka SNR $6\text{ dB}$ say kam ho to
+     model inference bypass ho jati ha aur result `LOW_SNR_UNCLASSIFIED` return hota ha (ta ke garbage prediction na ho).
+   - **Softmax Confidence Gate ($\ge 60\%$)**: Agar model ki confidence $60\%$ say kam ho to result
+     `UNKNOWN_MOD` mark hota ha.
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, COMINT telemetry packet mein Classified Modulation (e.g. `QPSK`) aur Confidence % (e.g. `94.2%`)
+     Ground Station GUI ko pass hotay hain."
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   import numpy as np
+   from comint.amc_classifier import AMCClassifier
+   amc = AMCClassifier({'comint': {'amc_min_snr_db': 6.0, 'amc_min_confidence': 0.60}})
+   # Synthetic QPSK test signal
+   symbols = np.random.choice([1+1j, 1-1j, -1+1j, -1-1j], size=1024)
+   mod_name, conf = amc.classify_signal(symbols, estimated_snr_db=15.0)
+   print('Classification Result:', mod_name, f'({conf}%)')
+   "
+   ```
+========================================================================================

@@ -1,0 +1,37 @@
+========================================================================================
+   📖 GUIDE: state_machine.py — System State & Payload Activity Manager
+   Module: sat_payload/core/state_machine.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Ye module satellite payload computer ki 2 key states ko track aur control karta ha:
+     1. `SystemState`: BOOT, NORMAL, SAFE_MODE, FAULT
+     2. `PayloadActivity`: IDLE, OPTICAL_STILL, OPTICAL_VIDEO, THERMAL_POLL, THERMAL_MONITOR,
+        COMINT_SINGLE_LOCK, COMINT_SWEEP, COMINT_TRIGGER, MISSION_SEQUENCE, DOWNLINK_ACTIVE
+   - Ye architecture ko clean aur scalable banata ha ta ke payload operations spacecraft-level
+     safety mode ke sath seamlessly coordinate ho sakein.
+
+2. KEY SAFETY RULES:
+   - Agar System `SAFE_MODE` mein enter ho jaye to tamam active heavy payload activities
+     automatically block/terminate ho kar `IDLE` state mein chali jati hain.
+   - Har state transition par registered listeners (telemetry engine, logs) automatically notify hotay hain.
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, jab ESP32 battery low detect karke `ENTER_SAFE_MODE` telecommand bhejta ha,
+     to Pi 5 foran `SystemState.SAFE_MODE` mein chala jata ha aur tamam payloads ko safe idle kar deta ha."
+   - Ground Station dashboard par `SystemState` aur `PayloadActivity` dono ke separate indicators hone chahiye.
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   from core.state_machine import PayloadStateMachine, SystemState, PayloadActivity
+   sm = PayloadStateMachine()
+   print('Initial:', sm.system_state.name, sm.payload_activity.name)
+   sm.transition_system_state(SystemState.NORMAL, 'Boot Complete')
+   sm.set_payload_activity(PayloadActivity.COMINT_SWEEP, 'Sweep started')
+   print('Updated:', sm.system_state.name, sm.payload_activity.name)
+   sm.transition_system_state(SystemState.SAFE_MODE, 'Battery Low')
+   print('After Safe Mode:', sm.system_state.name, sm.payload_activity.name)
+   "
+   ```
+========================================================================================

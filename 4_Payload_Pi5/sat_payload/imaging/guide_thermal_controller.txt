@@ -1,0 +1,39 @@
+========================================================================================
+   📖 GUIDE: thermal_controller.py — MLX90640 Driver & Continuous Monitor
+   Module: sat_payload/imaging/thermal_controller.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Ye module MLX90640 thermal sensor module ko serial UART (`/dev/ttyAMA1`) par read karta ha.
+   - Ye 2 main modes provide karta ha:
+     1. `capture_thermal()`: Single frame capture karke `.npy` raw grid aur `.jpg` colormap image save karta ha.
+     2. `start_monitoring()`: Background mein continuous monitoring chalata ha jo har $N$ second baad
+        temperature read karta ha, trend CSV log karta ha, aur agar threshold breach ho to
+        **autonomously image save karke immediate LoRa alert transmit karta ha!**
+
+2. HARDWARE WIRING:
+   - MLX90640 Serial Module VCC -> 3.3V / 5V (as per module specs)
+   - MLX90640 TX -> Pi 5 UART RX (e.g. GPIO 5 if using UART1)
+   - MLX90640 RX -> Pi 5 UART TX (e.g. GPIO 4 if using UART1)
+   - Common GND -> Pi 5 GND
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, operator Ground Station say `SET_TEMP_THRESH|THRESHOLD_C=45.0` telecommand bhej kar
+     real-time alert threshold change kar sakta ha."
+   - "Jab threshold breach ho to Pi 5 foran `$ALERT_TH|MAX=51.8|THRESH=45.0...*` alert bhejega."
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   from storage.mission_storage import MissionStorage
+   from storage.manifest_manager import ManifestManager
+   from imaging.thermal_controller import ThermalController
+   cfg = {'system': {'base_data_dir': 'test_mission_data'}, 'imaging': {'thermal_demo_threshold_c': 40.0}}
+   st = MissionStorage(cfg)
+   mf = ManifestManager('test_mission_data')
+   thm = ThermalController(cfg, st, mf)
+   status, details = thm.capture_thermal()
+   print('Thermal Capture:', status.name, details)
+   "
+   ```
+========================================================================================

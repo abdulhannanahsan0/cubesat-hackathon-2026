@@ -1,0 +1,78 @@
+========================================================================================
+   📖 GUIDE: main_payload_service.py — Master Satellite Payload System Daemon
+   Module: sat_payload/main_payload_service.py
+   Target: Raspberry Pi 5 Production Master Background Service
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MASTER DAEMON? (CORE PURPOSE):
+   - Ye pure satellite payload computer ka **Main Orchestrator & Entry Point** ha.
+   - Ye boot hone par tamam subsystems ko initialize karta ha:
+     * `MissionStorage` & `ManifestManager` (MicroSD directories & SHA-256 catalog)
+     * `PayloadStateMachine` (SystemState & PayloadActivity)
+     * `PowerManager` (CPU temp guardrails & idle management)
+     * `WatchdogManager` (Execution timeouts)
+     * `UARTInterface` (3.3V serial engine to ESP32 OBC)
+     * `TelemetryEngine` (Periodic LoRa health & immediate event alerts)
+     * `CommandManager` (Priority queue & lifecycle state machine)
+     * `OpticalController`, `ThermalController`, `FusionVisualizer`
+     * `COMINTController`, `SignalDetector`, `AMCClassifier`, `SpectrumSweeper`, `TriggerRecorder`
+     * `WiFiDownlinkServer` (High-speed HTTP data dump)
+     * `SequenceExecutor` & `ReportGenerator`
+
+2. COMPLETE 18-TELECOMMAND DICTIONARY:
+   ┌────┬──────────────────────┬─────────────────────────────┬──────────────────────────────┐
+   │ #  │ Command ID           │ Parameter Format (Example)  │ Description                  │
+   ├────┼──────────────────────┼─────────────────────────────┼──────────────────────────────┤
+   │ 1  │ `GET_STATUS`         │ None                        │ Query Pi health, temp & state│
+   │ 2  │ `CAPTURE_OPTICAL`    │ `EXP=auto;ISO=100`          │ Capture still photo + meta   │
+   │ 3  │ `RECORD_VIDEO`       │ `DUR=10;RES=720P`           │ Record timed MP4 clip (s)    │
+   │ 4  │ `CAPTURE_THERMAL`    │ None                        │ Read 32x24 grid + analytics  │
+   │ 5  │ `START_COMINT`       │ `FREQ=2400000000;GAIN=30`   │ Lock to freq & start AMC loop│
+   │ 6  │ `STOP_COMINT`        │ None                        │ Stop SDR & return to idle    │
+   │ 7  │ `REQUEST_DATA_SVC`   │ None                        │ Enable Wi-Fi download server │
+   │ 8  │ `ENTER_SAFE_MODE`    │ None                        │ Emergency safe idle state    │
+   │ 9  │ `EXIT_SAFE_MODE`     │ None                        │ Return from safe to normal   │
+   │ 10 │ `SET_TEMP_THRESH`    │ `THRESHOLD_C=45.0`          │ Set thermal alert trigger    │
+   │ 11 │ `START_THERM_MON`    │ `INTERVAL=5`                │ Start background thermal poll│
+   │ 12 │ `STOP_THERM_MON`     │ None                        │ Stop thermal monitor         │
+   │ 13 │ `START_SPECTRUM_SWEEP│ `START_HZ=100M;STOP_HZ=500M` Stepped wideband scan        │
+   │ 14 │ `START_TRIGGER_REC`  │ `FREQ=2400000000`           │ Event-driven IQ burst capture│
+   │ 15 │ `CAPTURE_FUSION`     │ None                        │ Optical + Thermal composite  │
+   │ 16 │ `RUN_MISSION_SEQ`    │ `SEQ_ID=FULL_SURVEY`        │ Execute pre-programmed plan  │
+   │ 17 │ `ABORT_MISSION`      │ None                        │ Graceful cancel of active seq│
+   │ 18 │ `GET_MANIFEST`       │ None                        │ Query onboard file catalog   │
+   └────┴──────────────────────┴─────────────────────────────┴──────────────────────────────┘
+
+3. AUTO-START ON RASPBERRY PI BOOT (systemd Service Configuration):
+   Pi par service auto-start karne ke liye file `/etc/systemd/system/sat_payload.service` create karein:
+   ```ini
+   [Unit]
+   Description=Resolve Satellite Payload Computer Daemon
+   After=network.target
+
+   [Service]
+   Type=simple
+   User=resolve
+   WorkingDirectory=/home/resolve/sat_payload
+   ExecStart=/usr/bin/python3 /home/resolve/sat_payload/main_payload_service.py
+   Restart=always
+   RestartSec=5
+
+   [Install]
+   WantedBy=multi-user.target
+   ```
+   Enable & Start commands:
+   ```bash
+   sudo systemctl daemon-reload
+   sudo systemctl enable sat_payload.service
+   sudo systemctl start sat_payload.service
+   sudo systemctl status sat_payload.service
+   ```
+
+4. HOW TO TEST STANDALONE ON BENCH / LAPTOP:
+   Direct terminal execution:
+   ```bash
+   cd sat_payload
+   python main_payload_service.py
+   ```
+========================================================================================

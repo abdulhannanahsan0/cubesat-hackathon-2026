@@ -1,0 +1,36 @@
+========================================================================================
+   📖 GUIDE: fusion_visualizer.py — Optical & Thermal Multi-Spectral Composite
+   Module: sat_payload/imaging/fusion_visualizer.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Ye module Optical Camera aur Thermal Sensor dono say simultaneously / sequentially data capture karta ha.
+   - Ye ek **Side-by-Side Multi-Spectral Composite Image** banata ha:
+     `[ Optical Visible View | Thermal Colormap View with Hotspot Overlay ]`
+   - Ye composite image `/mission_data/optical/FUSION_<timestamp>.jpg` par save hoti ha aur Wi-Fi say
+     Ground Station laptop par view/download ki ja sakti ha.
+
+2. PRESENTATION / DEMONSTRATION VALUE:
+   - Jab Sir Noman ya Space Camp jury presentation dekhein ge, to ye composite picture unhein
+     dikhati ha ke visible target ka exact thermal profile aur hotspot kahan located ha.
+
+3. STANDALONE TEST:
+   ```bash
+   python -c "
+   from storage.mission_storage import MissionStorage
+   from storage.manifest_manager import ManifestManager
+   from imaging.optical_controller import OpticalController
+   from imaging.thermal_controller import ThermalController
+   from imaging.fusion_visualizer import FusionVisualizer
+
+   cfg = {'system': {'base_data_dir': 'test_mission_data'}, 'imaging': {}}
+   st = MissionStorage(cfg)
+   mf = ManifestManager('test_mission_data')
+   opt = OpticalController(cfg, st, mf)
+   thm = ThermalController(cfg, st, mf)
+   fus = FusionVisualizer(cfg, st, mf, opt, thm)
+   status, details = fus.capture_fusion()
+   print('Fusion Capture:', status.name, details)
+   "
+   ```
+========================================================================================

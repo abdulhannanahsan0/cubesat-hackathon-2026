@@ -1,0 +1,56 @@
+========================================================================================
+   📖 GUIDE: command_manager.py — Priority Command Queue & Lifecycle State Machine
+   Module: sat_payload/core/command_manager.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Ye module satellite payload computer ka "Central Dispatcher & Air Traffic Controller" ha.
+   - Har aane wali telecommand ko 4 deterministic lifecycle states say guzarta ha:
+     `RECEIVED` (Foran ACK) -> `STARTED` (Pre-flight passed) -> `RUNNING` (Active) -> `COMPLETED` / `FAILED` / `TIMEOUT`.
+   - Ye **Priority Queue** use karta ha ta ke `ENTER_SAFE_MODE` aur `ABORT_MISSION` jaisi high-priority safety
+     commands normal tasks ko foran preempt (interrupt) kar sakein.
+   - Ye **Idempotency Cache** maintain karta ha (last 50 sequence numbers) ta ke agar RF noise ki wajah say
+     Ground Station duplicate command bhejay to hardware action dobara repeat na ho aur cached ACK return ho jaye.
+   - Ye **Cooperative Cancellation** (`stop_requested` event) use karta ha ta ke process safely flush aur close ho.
+
+2. COMMAND PRIORITIES:
+   - HIGH (10):   `ENTER_SAFE_MODE`, `ABORT_MISSION`, `STOP_COMINT`, `STOP_VIDEO`, `STOP_THERMAL_MONITOR`
+   - NORMAL (50): `CAPTURE_OPTICAL`, `RECORD_VIDEO`, `CAPTURE_THERMAL`, `START_COMINT`, `START_SPECTRUM_SWEEP`, `RUN_MISSION_SEQ`
+   - LOW (90):    `GET_MANIFEST`, `GENERATE_REPORT`, `REQUEST_DATA_SVC`
+
+3. HOW TO REGISTER A HANDLER IN PYTHON:
+   ```python
+   def handle_capture_optical(cmd: CommandRequest, stop_event: threading.Event) -> Tuple[CommandStatus, str]:
+       # Pre-flight check -> Capture photo -> Save MicroSD -> return status
+       return CommandStatus.OK, "IMAGE_SAVED:opt_001.jpg"
+
+   cmd_mgr.register_handler("CAPTURE_OPTICAL", handle_capture_optical)
+   ```
+
+4. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, har command bhejne ke baad Ground Station ko foran `RECEIVED` state ka ACK milega,
+     aur jab task complete hoga to final `COMPLETED` ACK details ke sath milega."
+   - "Ground Station GUI table par `[Seq #] | [Action] | [State]` real-time update hona chahiye."
+
+5. STANDALONE TEST:
+   ```bash
+   python -c "
+   import time, threading
+   from core.command_manager import CommandManager
+   from core.state_machine import PayloadStateMachine
+   from core.watchdog_manager import WatchdogManager
+   from comms.uart_interface import UARTInterface
+   from comms.protocol_codec import CommandRequest, CommandStatus
+
+   sm = PayloadStateMachine()
+   wm = WatchdogManager({})
+   uart = UARTInterface({'port': '/dev/ttyAMA0'})
+   cm = CommandManager({}, uart, sm, wm)
+   cm.register_handler('TEST_PING', lambda c, s: (CommandStatus.OK, 'PONG'))
+   cm.start()
+   cm.submit_command(CommandRequest(seq_num=1, action='TEST_PING'))
+   time.sleep(0.5)
+   cm.stop()
+   "
+   ```
+========================================================================================

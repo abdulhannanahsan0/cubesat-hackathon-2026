@@ -1,0 +1,22 @@
+{
+  "_comment": "Same frame, ten parameters — load this at runtime to show the GUI adapting (no restart, no code change). Includes little-endian, bit-field and polynomial-equation parameters.",
+  "frame": {
+    "length": 64,
+    "sync": {"position": 0, "value": "1ACFFC1D"},
+    "counter": {"position": 4, "length": 2, "dataType": "UInt16", "endianness": "big"},
+    "crc": {"type": "crc16-ccitt", "position": 62, "from": 0, "to": 62}
+  },
+  "numberOfParameters": 10,
+  "parameters": [
+    {"id": 1,  "name": "Battery Voltage",   "position": 20, "length": 2, "dataType": "UInt16",  "endianness": "big",    "equation": "RAW * 0.01",       "unit": "V",   "display": {"format": "{:.2f}", "min": 6.0, "max": 8.4, "group": "EPS"}},
+    {"id": 2,  "name": "Temperature",       "position": 35, "length": 2, "dataType": "Int16",   "endianness": "big",    "equation": "(RAW * 0.1) - 40", "unit": "°C",  "display": {"format": "{:.1f}", "min": -20, "max": 60, "group": "Thermal"}},
+    {"id": 3,  "name": "Battery Current",   "position": 22, "length": 2, "dataType": "Int16",   "endianness": "big",    "equation": "RAW * 0.001",      "unit": "A",   "display": {"format": "{:.3f}", "min": -2.0, "max": 2.0, "group": "EPS"}},
+    {"id": 4,  "name": "Solar Array Power", "position": 24, "length": 4, "dataType": "Float32", "endianness": "big",    "equation": "RAW",              "unit": "W",   "display": {"format": "{:.2f}", "min": 0, "max": 12, "group": "EPS"}},
+    {"id": 5,  "name": "OBC Mode",          "position": 28, "length": 1, "dataType": "UInt8",   "endianness": "big",    "equation": "RAW",              "unit": "",    "display": {"enum": {"0": "SAFE", "1": "NOMINAL", "2": "SCIENCE", "3": "DOWNLINK"}, "group": "OBC"}},
+    {"id": 6,  "name": "Uptime",            "position": 30, "length": 4, "dataType": "UInt32",  "endianness": "little", "equation": "RAW / 3600",       "unit": "h",   "display": {"format": "{:.3f}", "group": "OBC"}},
+    {"id": 7,  "name": "Wheel Speed",       "position": 38, "length": 2, "dataType": "Int16",   "endianness": "big",    "equation": "RAW * 0.5",        "unit": "rpm", "display": {"format": "{:.0f}", "min": -6000, "max": 6000, "group": "ADCS"}},
+    {"id": 8,  "name": "Sun Sensor Angle",  "position": 40, "length": 2, "dataType": "UInt16",  "endianness": "big",    "equation": "RAW * 360 / 65536", "unit": "deg", "display": {"format": "{:.1f}", "group": "ADCS"}},
+    {"id": 9,  "name": "Heater On",         "position": 42, "length": 1, "dataType": "UInt8",   "endianness": "big",    "bitOffset": 0, "bitLength": 1, "equation": "RAW", "unit": "", "display": {"enum": {"0": "OFF", "1": "ON"}, "group": "Thermal"}},
+    {"id": 10, "name": "PA Temperature",    "position": 44, "length": 2, "dataType": "UInt16",  "endianness": "big",    "equation": "0.0001*RAW**2 - 0.05*RAW + 20", "unit": "°C", "display": {"format": "{:.1f}", "min": -10, "max": 70, "group": "COMM"}}
+  ]
+}

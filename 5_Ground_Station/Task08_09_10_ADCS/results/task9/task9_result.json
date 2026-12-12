@@ -1,0 +1,42 @@
+{
+  "log": "logs/sim_flight.csv",
+  "alpha": 0.98,
+  "R_deg2": [
+    0.0837,
+    0.0854,
+    1.2699
+  ],
+  "R_window_s": [
+    0.0,
+    15.1
+  ],
+  "axes": {
+    "roll": {
+      "z_static": 0.338,
+      "comp_static": 0.251,
+      "kf_static": 0.177,
+      "z_dynamic": 1.478,
+      "comp_dynamic": 0.322,
+      "kf_dynamic": 0.288,
+      "kf_bias_dps": 0.389
+    },
+    "pitch": {
+      "z_static": 0.343,
+      "comp_static": 0.232,
+      "kf_static": 0.178,
+      "z_dynamic": 1.465,
+      "comp_dynamic": 0.281,
+      "kf_dynamic": 0.289,
+      "kf_bias_dps": -0.3111
+    },
+    "yaw": {
+      "z_static": 1.129,
+      "comp_static": 0.327,
+      "kf_static": 0.202,
+      "z_dynamic": 1.879,
+      "comp_dynamic": 0.368,
+      "kf_dynamic": 0.259,
+      "kf_bias_dps": 0.5183
+    }
+  }
+}

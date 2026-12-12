@@ -1,0 +1,161 @@
+{
+  "input": "sim_capture.txt",
+  "samples": 6000,
+  "duration_s": 120.0,
+  "rate_hz": 50.0,
+  "quasi_static_samples": 5107,
+  "residual_quasi_static_ms2": {
+    "n": 5107,
+    "mean": 0.1417,
+    "rms": 0.1697,
+    "p95": 0.377,
+    "max": 0.585
+  },
+  "residual_all_ms2": {
+    "n": 6000,
+    "mean": 0.1367,
+    "rms": 0.163,
+    "p95": 0.352,
+    "max": 0.585
+  },
+  "angle_error_quasi_static_deg": {
+    "n": 5107,
+    "mean": 0.7455,
+    "rms": 0.9112,
+    "p95": 2.0991,
+    "max": 3.2734
+  },
+  "per_axis_rms_quasi_static_ms2": {
+    "x": 0.1257145840693847,
+    "y": 0.09286556687420498,
+    "z": 0.06612078563159736
+  },
+  "euler_vs_quaternion_gravity_max_ms2": 0.0,
+  "near_gimbal_samples": 352,
+  "max_abs_pitch_deg": 89.3,
+  "mag_used_fraction": 1.0,
+  "demo": [
+    {
+      "input_pitch": -91.0,
+      "roll": 180.0,
+      "pitch": -89.0,
+      "yaw": 180.0,
+      "gBx": 9.80851,
+      "gBy": 0.0,
+      "gBz": -0.17121,
+      "euler_g_error": 0.0,
+      "rate_gain": 57.299,
+      "roll_rate": 57.29,
+      "yaw_rate": -57.299
+    },
+    {
+      "input_pitch": -90.0,
+      "roll": 0.0,
+      "pitch": -90.0,
+      "yaw": 0.0,
+      "gBx": 9.81,
+      "gBy": 0.0,
+      "gBz": 0.0,
+      "euler_g_error": 0.0,
+      "rate_gain": Infinity,
+      "roll_rate": NaN,
+      "yaw_rate": NaN
+    },
+    {
+      "input_pitch": -89.0,
+      "roll": 0.0,
+      "pitch": -89.0,
+      "yaw": 0.0,
+      "gBx": 9.80851,
+      "gBy": 0.0,
+      "gBz": 0.17121,
+      "euler_g_error": 0.0,
+      "rate_gain": 57.299,
+      "roll_rate": -57.29,
+      "yaw_rate": 57.299
+    },
+    {
+      "input_pitch": 0.0,
+      "roll": 0.0,
+      "pitch": 0.0,
+      "yaw": 0.0,
+      "gBx": 0.0,
+      "gBy": 0.0,
+      "gBz": 9.81,
+      "euler_g_error": 0.0,
+      "rate_gain": 1.0,
+      "roll_rate": 0.0,
+      "yaw_rate": 1.0
+    },
+    {
+      "input_pitch": 89.0,
+      "roll": 0.0,
+      "pitch": 89.0,
+      "yaw": 0.0,
+      "gBx": -9.80851,
+      "gBy": 0.0,
+      "gBz": 0.17121,
+      "euler_g_error": 0.0,
+      "rate_gain": 57.299,
+      "roll_rate": 57.29,
+      "yaw_rate": 57.299
+    },
+    {
+      "input_pitch": 89.9,
+      "roll": 0.0,
+      "pitch": 89.9,
+      "yaw": 0.0,
+      "gBx": -9.80999,
+      "gBy": 0.0,
+      "gBz": 0.01712,
+      "euler_g_error": 0.0,
+      "rate_gain": 572.958,
+      "roll_rate": 572.957,
+      "yaw_rate": 572.958
+    },
+    {
+      "input_pitch": 90.0,
+      "roll": 0.0,
+      "pitch": 90.0,
+      "yaw": 0.0,
+      "gBx": -9.81,
+      "gBy": 0.0,
+      "gBz": 0.0,
+      "euler_g_error": 0.0,
+      "rate_gain": Infinity,
+      "roll_rate": NaN,
+      "yaw_rate": NaN
+    },
+    {
+      "input_pitch": 90.1,
+      "roll": 180.0,
+      "pitch": 89.9,
+      "yaw": 180.0,
+      "gBx": -9.80999,
+      "gBy": 0.0,
+      "gBz": -0.01712,
+      "euler_g_error": 0.0,
+      "rate_gain": 572.958,
+      "roll_rate": -572.957,
+      "yaw_rate": -572.958
+    },
+    {
+      "input_pitch": 91.0,
+      "roll": 180.0,
+      "pitch": 89.0,
+      "yaw": 180.0,
+      "gBx": -9.80851,
+      "gBy": 0.0,
+      "gBz": -0.17121,
+      "euler_g_error": 0.0,
+      "rate_gain": 57.299,
+      "roll_rate": -57.29,
+      "yaw_rate": -57.299
+    }
+  ],
+  "simulated": true,
+  "plots": [
+    "results/sim_run/task7_residual.png",
+    "results/sim_run/task7_gimbal.png"
+  ]
+}

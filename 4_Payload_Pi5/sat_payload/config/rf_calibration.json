@@ -1,0 +1,30 @@
+{
+  "created": "2026-08-23T12:00:00",
+  "method": "wired-tx",
+  "device": "bladeRF 2.0 micro xA4",
+  "center_hz": 2437000000.0,
+  "sample_rate_hz": 2000000.0,
+  "bandwidth_hz": 1500000.0,
+  "rx_gain_db": 40,
+  "correction": [
+    1.0,
+    0.0
+  ],
+  "phase_deg": 0.0,
+  "gain_ratio": 1.0,
+  "spread_deg": 0.05,
+  "doa_calibration": {
+    "inter_element_spacing_meters": 0.0615,
+    "design_frequency_hz": 2437000000.0,
+    "phase_offset_degrees": 0.0,
+    "gain_ratio": 1.0,
+    "array_geometry": "ULA",
+    "boresight_deg": 0.0,
+    "sign": 1
+  },
+  "gain_tables": {
+    "vga1_range_db": [5, 30],
+    "vga2_range_db": [0, 30],
+    "default_lna_gain": "MAX"
+  }
+}

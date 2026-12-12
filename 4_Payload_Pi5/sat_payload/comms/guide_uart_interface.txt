@@ -1,0 +1,28 @@
+========================================================================================
+   📖 GUIDE: uart_interface.py — 3.3V UART Driver & Binary Serial Engine
+   Module: sat_payload/comms/uart_interface.py
+   ICD Version: 0x02 (Pure Binary Mode)
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE?
+   - Raspberry Pi 5 ke hardware serial port (`/dev/ttyAMA0`, 115200 8N1) ko non-blocking background
+     reader thread ke through maintain karta ha.
+   - Incoming stream say `0xAA 0x55` sync bytes aur CRC16 verify karke valid packets extract karta ha.
+   - Transmit methods provide karta ha:
+     * `send_ack(ack)`: [STATUS(1B)][EXEC_STATE(1B)][DETAILS (UTF-8 Bytes...)]
+     * `send_telemetry(tm)`: 12-byte binary payload (>hBBBIBBB)
+     * `send_thermal_alert(alert)`: 13-byte binary payload (>hhhBBHhB)
+     * `send_comint(result, seq)`: 15-byte binary payload (>IhhHBBhB)
+     * `send_heartbeat(hb)`: 6-byte binary payload (>IBB)
+   - `TLM_ARCHIVE` packets ko `/mission_data/logs/ccsds_archive.bin` mein mirror karta ha.
+
+2. HARDWARE PIN CONNECTIONS (CONFIRMED):
+   - Pi 5 Pin 8  (GPIO 14 TXD) ──► ESP32 GPIO 5 (RX)
+   - Pi 5 Pin 10 (GPIO 15 RXD) ◄── ESP32 GPIO 4 (TX)
+   - Pi 5 Pin 6  (GND)        ◄──► ESP32 GND (MANDATORY COMMON GROUND!)
+
+3. STANDALONE UNIT TEST:
+   ```bash
+   python sat_payload/comms/test_protocol_v2.py
+   ```
+========================================================================================

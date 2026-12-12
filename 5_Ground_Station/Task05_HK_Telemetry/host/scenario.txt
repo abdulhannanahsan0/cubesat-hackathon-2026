@@ -1,0 +1,51 @@
+# Task 5 demonstration scenario — read by hk_host_sim.
+# Format:  <time_s> <PUS subtype> <data hex>     # note shown in tc_log.txt
+#          <time_s> PAYLOAD_POWER <0|1>
+#          <time_s> LINK_BUSY_MS <ms>
+#
+# Defaults: SID1 ADCS_FAST 4 Hz (Q_W..GYRO_Z), SID2 CORE 1 Hz, SID3 SLOW 0.2 Hz.
+# Rates are in mHz on the wire: 0x0FA0 = 4000 = 4 Hz, 0x2710 = 10 Hz, 0x03E8 = 1 Hz.
+
+1   9   FF                                  # report all HK structures (baseline)
+
+# --- 1. dynamic rate change of a parameter subset: gyro rates to 10 Hz
+30  128 00271001030205020602 07             # GYRO_X/Y/Z -> 10 Hz : regrouped into a new SID
+#                 sel=0 rate=0x2710 act=1 n=3 ids=0205 0206 0207
+
+# --- 2. change a whole group's collection interval
+60  31  0107D0                              # SID1 (quaternion) 4 Hz -> 2 Hz
+65  31  0303E8                              # SID3 -> 1 Hz : rejected, BOOT_COUNT/PL_STORAGE limited to 0.2 Hz
+
+# --- 3. subsystem selector: all EPS parameters to 2 Hz (BATT_TEMP max is 1 Hz -> must be rejected)
+75  128 0107D00101                          # EPS -> 2 Hz  (expect: rate above parameter limit)
+
+# --- 4. invalid / unsupported / conflicting requests (all must be rejected, nothing changes)
+80  31  020BB8                              # SID2 -> 3 Hz          : unsupported rate
+81  128 000064010101 01                     # BATT_V -> 0.1 Hz      : below its safety floor
+82  6   02                                  # disable SID2          : contains critical parameters
+83  128 0003E8010109 99                     # param 0x0999          : unknown parameter
+84  31  0903E8                              # SID9                  : unknown SID
+85  128 0003E801020101 0101                 # BATT_V listed twice   : conflicting request
+86  128 00000000010101                      # deactivate BATT_V     : critical, refused
+87  31  01                                  # truncated command     : bad length
+
+# --- 5. optional deactivation: payload parameters off, then back on at 0.2 Hz
+95  128 0103E80005                          # subsystem 5 (PAYLOAD) deactivated
+110 128 0100C80105                          # subsystem 5 re-activated at 0.2 Hz -> joins SID3 (same rate)
+
+# --- 6. downstream unavailable for 30 s: buffered, the 64-packet ring overflows,
+#        non-critical packets are evicted first, then everything left is replayed
+115 128 000FA001030205020602 07             # GYRO_X/Y/Z back to 4 Hz: no enabled 4 Hz group left, SID4 reused at 4 Hz
+120 140 00                                  # packetization/transmission path DOWN
+150 140 01                                  # path back: buffered packets replayed oldest-first
+
+# --- 7. transient transmitter back-pressure + payload unavailable
+155 LINK_BUSY_MS 1500                       # send() refuses for 1.5 s
+158 PAYLOAD_POWER 0                         # payload parameters unavailable
+170 PAYLOAD_POWER 1
+
+# --- 8. disable / enable a non-critical group, one-shot report
+175 6   01                                  # SID1 (attitude) off
+185 27  01                                  # one-shot report of SID1 while disabled
+190 5   01                                  # SID1 back on
+200 9   FF                                  # final structure report

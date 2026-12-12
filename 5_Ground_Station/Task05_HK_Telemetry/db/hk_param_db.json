@@ -1,0 +1,45 @@
+{
+  "_comment": "Housekeeping parameter database (single source of truth). tools/gen_param_db.py turns it into OBC_Firmware/main/hk/hk_param_db.h; the ground decoder reads it directly. param id = (subsystem << 8) | index. Rates in mHz.",
+  "version": 1,
+  "apid": 288,
+  "allowed_rates_mhz": [100, 200, 500, 1000, 2000, 4000, 5000, 10000],
+  "subsystems": {"1": "EPS", "2": "ADCS", "3": "OBC", "4": "COMM", "5": "PAYLOAD"},
+  "parameters": [
+    {"id": "0x0101", "name": "BATT_V",       "type": "u16", "unit": "V",    "scale": 0.001,  "nominal": [12.0, 16.8], "max_rate_mhz": 4000,  "critical": true, "min_rate_mhz": 1000, "sid": 2, "desc": "Battery bus voltage"},
+    {"id": "0x0102", "name": "BATT_I",       "type": "i16", "unit": "A",    "scale": 0.001,  "nominal": [-3.0, 3.0],  "max_rate_mhz": 4000,  "critical": true, "min_rate_mhz": 1000, "sid": 2, "desc": "Battery current (+ charge)"},
+    {"id": "0x0103", "name": "BATT_TEMP",    "type": "i16", "unit": "degC", "scale": 0.01,   "nominal": [0, 45],      "max_rate_mhz": 1000,  "critical": true, "min_rate_mhz": 200,  "sid": 2, "desc": "Battery pack temperature"},
+    {"id": "0x0104", "name": "SOLAR_I",      "type": "u16", "unit": "A",    "scale": 0.001,  "nominal": [0, 2.0],     "max_rate_mhz": 2000,  "critical": false, "sid": 3, "desc": "Total solar array current"},
+    {"id": "0x0105", "name": "BUS_3V3",      "type": "u16", "unit": "V",    "scale": 0.001,  "nominal": [3.2, 3.4],   "max_rate_mhz": 2000,  "critical": false, "sid": 3, "desc": "3V3 regulator output"},
+    {"id": "0x0106", "name": "EPS_STATUS",   "type": "u8",  "unit": "",     "scale": 1,      "nominal": [0, 255],     "max_rate_mhz": 1000,  "critical": false, "sid": 3, "desc": "EPS status bitmap"},
+
+    {"id": "0x0201", "name": "Q_W",          "type": "i16", "unit": "",     "scale": 6.103515625e-05, "nominal": [-1, 1], "max_rate_mhz": 10000, "critical": false, "sid": 1, "desc": "Attitude quaternion w"},
+    {"id": "0x0202", "name": "Q_X",          "type": "i16", "unit": "",     "scale": 6.103515625e-05, "nominal": [-1, 1], "max_rate_mhz": 10000, "critical": false, "sid": 1, "desc": "Attitude quaternion x"},
+    {"id": "0x0203", "name": "Q_Y",          "type": "i16", "unit": "",     "scale": 6.103515625e-05, "nominal": [-1, 1], "max_rate_mhz": 10000, "critical": false, "sid": 1, "desc": "Attitude quaternion y"},
+    {"id": "0x0204", "name": "Q_Z",          "type": "i16", "unit": "",     "scale": 6.103515625e-05, "nominal": [-1, 1], "max_rate_mhz": 10000, "critical": false, "sid": 1, "desc": "Attitude quaternion z"},
+    {"id": "0x0205", "name": "GYRO_X",       "type": "i16", "unit": "deg/s","scale": 0.0625, "nominal": [-30, 30],    "max_rate_mhz": 10000, "critical": false, "sid": 1, "desc": "Body rate x"},
+    {"id": "0x0206", "name": "GYRO_Y",       "type": "i16", "unit": "deg/s","scale": 0.0625, "nominal": [-30, 30],    "max_rate_mhz": 10000, "critical": false, "sid": 1, "desc": "Body rate y"},
+    {"id": "0x0207", "name": "GYRO_Z",       "type": "i16", "unit": "deg/s","scale": 0.0625, "nominal": [-30, 30],    "max_rate_mhz": 10000, "critical": false, "sid": 1, "desc": "Body rate z"},
+    {"id": "0x0208", "name": "ADCS_MODE",    "type": "u8",  "unit": "",     "scale": 1,      "nominal": [0, 3],       "max_rate_mhz": 1000,  "critical": false, "sid": 2, "desc": "0 off 1 detumble 2 nominal 3 fine"},
+
+    {"id": "0x0301", "name": "OBC_TEMP",     "type": "i16", "unit": "degC", "scale": 0.01,   "nominal": [-10, 70],    "max_rate_mhz": 1000,  "critical": true, "min_rate_mhz": 200,  "sid": 2, "desc": "OBC die temperature"},
+    {"id": "0x0302", "name": "UPTIME",       "type": "u32", "unit": "s",    "scale": 1,      "nominal": [0, 4294967295], "max_rate_mhz": 1000, "critical": false, "sid": 3, "desc": "OBC uptime"},
+    {"id": "0x0303", "name": "FREE_HEAP",    "type": "u32", "unit": "B",    "scale": 1,      "nominal": [20000, 400000], "max_rate_mhz": 1000, "critical": false, "sid": 3, "desc": "Free heap"},
+    {"id": "0x0304", "name": "TC_COUNT",     "type": "u16", "unit": "",     "scale": 1,      "nominal": [0, 65535],   "max_rate_mhz": 1000,  "critical": false, "sid": 3, "desc": "Telecommands accepted"},
+    {"id": "0x0305", "name": "BOOT_COUNT",   "type": "u16", "unit": "",     "scale": 1,      "nominal": [0, 65535],   "max_rate_mhz": 200,   "critical": false, "sid": 3, "desc": "Boot counter"},
+
+    {"id": "0x0401", "name": "RSSI",         "type": "i16", "unit": "dBm",  "scale": 1,      "nominal": [-100, -20],  "max_rate_mhz": 2000,  "critical": false, "sid": 2, "desc": "Last uplink RSSI"},
+    {"id": "0x0402", "name": "TX_COUNT",     "type": "u16", "unit": "",     "scale": 1,      "nominal": [0, 65535],   "max_rate_mhz": 1000,  "critical": false, "sid": 3, "desc": "Frames transmitted"},
+    {"id": "0x0403", "name": "RX_COUNT",     "type": "u16", "unit": "",     "scale": 1,      "nominal": [0, 65535],   "max_rate_mhz": 1000,  "critical": false, "sid": 3, "desc": "Frames received"},
+    {"id": "0x0404", "name": "LINK_STATUS",  "type": "u8",  "unit": "",     "scale": 1,      "nominal": [0, 1],       "max_rate_mhz": 1000,  "critical": false, "sid": 2, "desc": "1 = transceiver link up"},
+
+    {"id": "0x0501", "name": "PL_STATE",     "type": "u8",  "unit": "",     "scale": 1,      "nominal": [0, 4],       "max_rate_mhz": 1000,  "critical": false, "sid": 3, "desc": "Payload system state"},
+    {"id": "0x0502", "name": "PL_CPU_TEMP",  "type": "i16", "unit": "degC", "scale": 0.01,   "nominal": [20, 85],     "max_rate_mhz": 1000,  "critical": false, "sid": 3, "desc": "Payload CPU temperature"},
+    {"id": "0x0503", "name": "PL_STORAGE",   "type": "u8",  "unit": "%",    "scale": 1,      "nominal": [0, 95],      "max_rate_mhz": 200,   "critical": false, "sid": 3, "desc": "Payload storage used"},
+    {"id": "0x0504", "name": "PL_CPU_LOAD",  "type": "u8",  "unit": "%",    "scale": 1,      "nominal": [0, 100],     "max_rate_mhz": 1000,  "critical": false, "sid": 3, "desc": "Payload CPU load"}
+  ],
+  "groups": [
+    {"sid": 1, "name": "ADCS_FAST", "rate_mhz": 4000, "enabled": true},
+    {"sid": 2, "name": "CORE",      "rate_mhz": 1000, "enabled": true},
+    {"sid": 3, "name": "SLOW",      "rate_mhz": 200,  "enabled": true}
+  ]
+}

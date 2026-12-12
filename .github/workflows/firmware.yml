@@ -1,0 +1,28 @@
+name: Firmware
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { dir: 1_OBC_ESP32, env: esp32dev }
+          - { dir: 2_Heltec_Satellite, env: heltec_wifi_lora_32_V3 }
+          - { dir: 3_Heltec_Ground, env: heltec_wifi_lora_32_V3 }
+    name: ${{ matrix.target.dir }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ matrix.target.dir }}-${{ hashFiles(format('{0}/platformio.ini', matrix.target.dir)) }}
+      - run: pip install platformio
+      - run: pio run -d ${{ matrix.target.dir }} -e ${{ matrix.target.env }}

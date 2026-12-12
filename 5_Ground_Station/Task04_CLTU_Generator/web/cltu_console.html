@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CLTU Mission Console</title>
+<style>
+:root{--bg:#050a18;--pn:#0d1630cc;--bd:#22345f;--tx:#d8e6ff;--mu:#7f93bd;--cy:#37e0ff;--vi:#9b6bff;--am:#ffb347;--gr:#3dffa0;--rd:#ff5a7a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 700px at 70% -10%,#1b2a66,transparent),var(--bg);color:var(--tx);font:15px 'Segoe UI',system-ui,sans-serif;min-height:100vh}
+#bg{position:fixed;inset:0;z-index:0}header,main{position:relative;z-index:1}
+header{display:flex;align-items:center;gap:16px;padding:14px 28px;border-bottom:1px solid var(--bd);backdrop-filter:blur(8px);background:#050a18aa;position:sticky;top:0;z-index:5}
+.logo{width:34px;height:34px;border-radius:50%;border:2px solid var(--cy);position:relative;animation:spin 6s linear infinite}.logo:after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--cy);box-shadow:0 0 14px var(--cy)}
+.logo:before{content:"";position:absolute;top:-5px;left:12px;width:8px;height:8px;border-radius:50%;background:var(--vi);box-shadow:0 0 10px var(--vi)}
+h1{font-size:17px;margin:0;letter-spacing:.14em}h1 small{display:block;font-size:10px;color:var(--mu);letter-spacing:.2em}
+.sp{flex:1}.seg{display:flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden}
+button,.btn{font:inherit;cursor:pointer;color:var(--tx);background:#14214a;border:1px solid var(--bd);padding:8px 16px;border-radius:10px;transition:.2s}
+button:hover{border-color:var(--cy);box-shadow:0 0 16px #37e0ff44;transform:translateY(-1px)}.seg button{border:0;border-radius:0}.seg .on{background:var(--cy);color:#001018;font-weight:700}
+.pri{background:linear-gradient(90deg,var(--cy),var(--vi));color:#001018;font-weight:700;border:0}
+main{max-width:1100px;margin:0 auto;padding:28px}.view{display:none}.view.on{display:block;animation:up .5s both}
+.hero{text-align:center;padding:30px 0 10px}.hero h2{font-size:38px;margin:0 0 8px;background:linear-gradient(90deg,var(--cy),var(--vi),var(--am),var(--cy));background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:flow 6s linear infinite}.hero p{color:var(--mu);margin:0}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:22px;margin-top:34px}
+.mc{background:var(--pn);border:1px solid var(--bd);border-radius:18px;padding:28px;cursor:pointer;transition:.3s;position:relative;overflow:hidden;animation:up .6s both;animation-delay:var(--d)}
+.mc:hover{transform:translateY(-8px) scale(1.02);border-color:var(--cy);box-shadow:0 18px 50px #37e0ff2e}.mc:before{content:"";position:absolute;left:-100%;top:0;width:60%;height:100%;background:linear-gradient(90deg,transparent,#37e0ff22,transparent);transition:.7s}.mc:hover:before{left:140%}
+.mc i{font-style:normal;font-size:40px;display:block;margin-bottom:12px}.mc h3{margin:0 0 6px;font-size:20px}.mc p{margin:0;color:var(--mu);font-size:14px}
+.flow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:40px;color:var(--mu);font-size:13px}.flow b{color:var(--cy)}
+.panel{background:var(--pn);border:1px solid var(--bd);border-radius:16px;padding:20px;margin-bottom:20px}.panel h3{margin:0 0 14px;font-size:14px;letter-spacing:.14em;color:var(--cy)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}label{display:block;font-size:11px;color:var(--mu);letter-spacing:.08em}
+input[type=text],select,textarea{width:100%;margin-top:4px;background:#070e24;color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;font:13px Consolas,monospace}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--cy);box-shadow:0 0 12px #37e0ff44}textarea{min-height:90px;resize:vertical}
+.chk{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:14px}.chk label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--tx)}
+.drop{display:block;border:2px dashed var(--bd);border-radius:14px;padding:22px;text-align:center;color:var(--mu);cursor:pointer;transition:.25s;margin:10px 0}.drop:hover,.drop.ov{border-color:var(--cy);background:#37e0ff12;color:var(--cy);transform:scale(1.01)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.pipe{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:6px 0 22px}.nd{padding:8px 14px;border-radius:20px;border:1px solid var(--bd);color:var(--mu);font-size:12px;letter-spacing:.1em;transition:.3s}
+.nd.on{border-color:var(--gr);color:var(--gr);box-shadow:0 0 18px #3dffa044;transform:scale(1.08)}.ar{color:var(--bd)}.ar.on{color:var(--gr)}
+.card{background:var(--pn);border:1px solid var(--bd);border-left:4px solid var(--k);border-radius:12px;padding:14px 16px;margin-bottom:14px;animation:up .5s both;animation-delay:var(--d)}
+.ch{display:flex;gap:12px;align-items:center;margin-bottom:8px}.ch b{color:var(--k);letter-spacing:.08em}.ch span{color:var(--mu);font-size:12px;flex:1}.ch button{padding:3px 10px;font-size:12px}
+.hx{font:13px/1.7 Consolas,monospace;word-break:break-all;max-height:200px;overflow:auto;white-space:pre-wrap}
+.hx i{font-style:normal;padding:1px 4px;border-radius:4px}.s{background:#37e0ff33;color:var(--cy)}.t{background:#ffb34733;color:var(--am)}.c0{background:#9b6bff26}.c1{background:#3dffa01c}
+table{width:100%;border-collapse:collapse;font-size:13px}td{padding:4px 8px;border-bottom:1px solid #1a2a52}td:first-child{color:var(--mu);width:46%}td:last-child{font-family:Consolas,monospace}
+.msg{padding:12px 16px;border-radius:10px;margin-bottom:14px;animation:up .4s both}.ok{background:#3dffa01a;border:1px solid var(--gr);color:var(--gr)}.bad{background:#ff5a7a1a;border:1px solid var(--rd);color:var(--rd)}.warn{background:#ffb3471a;border:1px solid var(--am);color:var(--am)}
+.tr{display:flex;gap:10px;padding:7px 4px;border-bottom:1px solid #1a2a52;animation:up .4s both;animation-delay:var(--d)}
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes flow{to{background-position:300%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><canvas id="bg"></canvas>
+<header><div class="logo"></div><h1>CLTU MISSION CONSOLE<small>CCSDS TC · PUS · BCH(63,56) · OFFLINE</small></h1><div class="sp"></div>
+<div class="seg"><button id="fh" class="on" onclick="setFmt('hex')">HEX</button><button id="fb" onclick="setFmt('bin')">BIN</button></div><button onclick="show('menu')">☰ Menu</button></header>
+<main>
+<section id="menu" class="view on"><div class="hero"><h2>Telecommand CLTU Generator</h2><p>Encode a PUS command into a CCSDS CLTU, or decode a CLTU back to its command.</p></div>
+<div class="menu"><div class="mc" style="--d:0ms" onclick="show('enc')"><i>🛰️</i><h3>Encode</h3><p>Type or upload a data file, packet or frame and generate the CLTU with every stage visible.</p></div>
+<div class="mc" style="--d:120ms" onclick="show('dec')"><i>📡</i><h3>Decode</h3><p>Upload a CLTU file (.bin or .hex), correct bit errors and read back the frame and packet fields.</p></div>
+<div class="mc" style="--d:240ms" onclick="show('test');runTests()"><i>✅</i><h3>Self-test</h3><p>Run the known-answer checks for CRC, BCH, randomizer, frame and CLTU.</p></div></div>
+<div class="flow"><b>PUS packet</b>→<b>TC frame + FECF</b>→<b>Randomize</b>→<b>BCH codeblocks</b>→<b>Start + Tail = CLTU</b></div></section>
+
+<section id="enc" class="view"><div class="panel"><h3>INPUT</h3><label>INPUT TYPE<select id="mode" onchange="bpick()"><option value="fields">Application data (build PUS packet + frame)</option><option value="packet">Raw PUS packet (hex field of each record, wrapped in a frame)</option><option value="frame">Raw TC frame (encode only)</option></select></label>
+<label class="drop" id="ez">⬆ Drop one or more data files (.jsonl, .json, .hex, .bin) here or click to browse<input type="file" hidden id="ef" multiple></label>
+<small style="color:var(--mu)">A file containing only hex characters is read as hex text; a JSON file is minified and sent as its text bytes; any other file is read as raw bytes.</small>
+<label style="margin-top:10px">DATA (HEX)<textarea id="ed" placeholder="01 02 03 04">01 02 03 04</textarea></label>
+<div class="grid" id="pg" style="margin-top:14px"></div>
+<div class="chk"><label><input type="checkbox" id="byp">Bypass</label><label><input type="checkbox" id="ctl">Control command</label><label><input type="checkbox" id="seg" checked>Segment header</label><label><input type="checkbox" id="fecf" checked>FECF</label><label><input type="checkbox" id="pec" checked>Packet error control</label><label><input type="checkbox" id="rnd" checked>Randomize</label><label><input type="checkbox" id="ff">Fill before randomizing</label></div>
+<label style="margin-top:14px">REFERENCE CLTU (OPTIONAL, HEX)<input type="text" id="ref" placeholder="paste expected CLTU to compare"></label>
+<div class="row"><button class="pri" onclick="runEnc()">▶ Generate CLTU</button></div></div>
+<div class="panel" id="bp" style="display:none"><h3>TELEMETRY RECORDS (JSONL)</h3><div id="bs" style="color:var(--mu);margin-bottom:10px"></div>
+<div class="row" style="margin-top:0"><label>SOURCE<select id="bsrc" onchange="bfilt()"></select></label><label>RECORD NO.<input type="text" id="bi" value="1" style="width:90px" onchange="bpick()"></label><button onclick="bnext(-1)">◀</button><button onclick="bnext(1)">▶</button></div>
+<pre class="hx" id="bv" style="margin-top:10px"></pre>
+<div class="row"><button class="pri" onclick="runBatch()">⚡ Encode ALL listed records</button><span style="color:var(--mu);font-size:13px">One CLTU per record. Use the source box to pick which records.</span></div>
+<div style="height:8px;background:#14214a;border-radius:6px;overflow:hidden;margin-top:14px"><div id="bar" style="height:100%;width:0;background:linear-gradient(90deg,var(--cy),var(--vi));transition:width .15s"></div></div><div id="bo"></div></div>
+<div class="pipe" id="pipe"></div><div id="eo"></div></section>
+
+<section id="dec" class="view"><div class="panel"><h3>CLTU INPUT</h3>
+<label class="drop" id="dz">⬆ Drop a CLTU file here (.bin or .hex, one CLTU or many in a row)<input type="file" hidden id="df"></label>
+<label>CLTU (HEX)<textarea id="dd" placeholder="EB 90 ..."></textarea></label>
+<div class="chk"><label><input type="checkbox" id="drnd" checked>Was randomized</label><label><input type="checkbox" id="dseg" checked>Segment header</label><label><input type="checkbox" id="dfecf" checked>FECF present</label><label><input type="checkbox" id="dpec" checked>Packet error control</label><label>Source ID bytes <input type="text" id="dsl" value="2" style="width:60px;display:inline"></label></div>
+<div class="row"><button class="pri" onclick="runDec(0)">▶ Decode</button><button onclick="runDec(1)">⚡ Inject 1-bit error and decode</button></div></div><div id="do"></div></section>
+
+<section id="test" class="view"><div class="panel"><h3>KNOWN-ANSWER SELF-TEST</h3><div id="to"></div></div></section>
+</main>
+<script>
+/*CORE*/
+const H=b=>[...b].map(x=>x.toString(16).padStart(2,'0')).join(' ').toUpperCase(),B=b=>[...b].map(x=>x.toString(2).padStart(8,'0')).join(' '),h4=n=>n.toString(16).toUpperCase().padStart(4,'0');
+function parseHex(s){s=s.replace(/0x/gi,'').replace(/[^0-9a-f]/gi,'');if(s.length%2)throw Error('Odd number of hex digits');return Uint8Array.from(s.match(/../g)||[],h=>parseInt(h,16))}
+function crc(d){let c=0xFFFF;for(const b of d){c^=b<<8;for(let i=0;i<8;i++)c=c&0x8000?((c<<1)^0x1021)&0xFFFF:(c<<1)&0xFFFF}return c}
+function pus(o,data){const df=[o.pv<<4|o.ack,o.svc,o.sub];for(let i=o.sl-1;i>=0;i--)df.push((o.sid>>(8*i))&255);df.push(...data);const n=df.length+(o.pec?2:0)-1;
+const p=[0x18|(o.apid>>8),o.apid&255,(3<<6)|(o.seq>>8),o.seq&255,n>>8,n&255,...df];if(o.pec){const c=crc(p);p.push(c>>8,c&255)}return Uint8Array.from(p)}
+function frame(o,data){const sg=o.seg?[(3<<6)|o.map]:[],n=5+sg.length+data.length+(o.fecf?2:0);if(n>1024)throw Error('Frame is '+n+' bytes; the TC frame limit is 1024. Use a smaller data file (about 1000 bytes at most)');
+const f=[(o.byp<<5)|(o.ctl<<4)|(o.scid>>8),o.scid&255,(o.vcid<<2)|((n-1)>>8),(n-1)&255,o.fseq,...sg,...data];if(o.fecf){const c=crc(f);f.push(c>>8,c&255)}return Uint8Array.from(f)}
+/* CCSDS TC pseudo-randomizer, CCSDS 231.0-B-4 s.6: h(x)=x^8+x^6+x^4+x^3+x^2+x+1, preset all ones -> FF 39 9E 5A 68 E9 06 F5.
+   (Integration fix: was the TM randomizer of CCSDS 131.0, FF 48 0E C0 ..., wrong for a CLTU.) Output = cell 7, feedback into cell 0. */
+function rseq(n){let r=0xFF;const o=new Uint8Array(n);for(let i=0;i<n*8;i++){o[i>>3]|=((r>>7)&1)<<(7-(i&7));const nb=((r>>1)^(r>>3)^(r>>4)^(r>>5)^(r>>6)^(r>>7))&1;r=((r<<1)|nb)&255}return o}
+const rnd=d=>{const s=rseq(d.length);return d.map((x,i)=>x^s[i])};
+function par(b,o){let r=0;for(let k=0;k<7;k++)for(let i=7;i>=0;i--){const fb=((r>>6)&1)^((b[o+k]>>i)&1);r=(r<<1)&0x7F;if(fb)r^=0x45}return r}
+const pb=(b,o)=>(par(b,o)^0x7F)<<1,syn=(b,o)=>par(b,o)^((b[o+7]>>1)^0x7F);
+function enc(d){const a=[...d];while(a.length%7)a.push(0x55);const o=[];for(let i=0;i<a.length;i+=7)o.push(...a.slice(i,i+7),pb(a,i));return Uint8Array.from(o)}
+const SYN={};(()=>{const z=new Uint8Array(8);z[7]=pb(z,0);for(let k=0;k<63;k++){const c=z.slice();c[k>>3]^=0x80>>(k&7);SYN[syn(c,0)]=k}})();
+function dec(c){if(c.length%8)throw Error('Codeblock area is not a multiple of 8 bytes');const out=[];let fixed=0;
+for(let i=0;i<c.length;i+=8){const b=c.slice(i,i+8),s=syn(b,0);if(s){const k=SYN[s];if(k===undefined)throw Error('Uncorrectable codeblock at byte '+(i+2));b[k>>3]^=0x80>>(k&7);fixed++}out.push(...b.slice(0,7))}return{data:Uint8Array.from(out),fixed}}
+const ST=[0xEB,0x90],TL=[0xC5,0xC5,0xC5,0xC5,0xC5,0xC5,0xC5,0x79];
+function buildCltu(f,o){let x=f;if(o.ff){x=[...f];while(x.length%7)x.push(0x55);x=Uint8Array.from(x)}const r=o.rnd?rnd(x):x,c=enc(r);return{rand:r,coded:c,cltu:Uint8Array.from([...ST,...c,...TL])}}
+function decodeCltu(c,rn){if(c.length<12)throw Error('CLTU is too short');if(c[0]!==0xEB||c[1]!==0x90)throw Error('Start sequence EB 90 not found');
+const t=c.slice(-8);if(TL.some((v,i)=>t[i]!==v))throw Error('Tail sequence not found');const coded=c.slice(2,-8),{data,fixed}=dec(coded),d=rn?rnd(data):data,n=((d[2]&3)<<8|d[3])+1;
+if(n>d.length)throw Error('Frame length field ('+n+') is larger than the decoded data. Check the randomize option.');return{coded,fixed,derand:d,frame:d.slice(0,n)}}
+function jsonValues(t){const out=[],n=t.length;let i=0;while(i<n){const c=t[i];if(/[\s,\uFEFF]/.test(c)){i++;continue}
+if(c!=='{'&&c!=='[')throw Error('unexpected character "'+c+'" at position '+i);let d=0,j=i,q=false;
+for(;j<n;j++){const x=t[j];if(q){if(x==='\\')j++;else if(x==='"')q=false}else if(x==='"')q=true;else if(x==='{'||x==='[')d++;else if(x==='}'||x===']'){d--;if(!d)break}}
+if(d)throw Error('JSON ends unexpectedly (unclosed bracket from position '+i+')');out.push(JSON.parse(t.slice(i,j+1)));i=j+1}return out}
+const eq=(a,b)=>a.length==b.length&&a.every((x,i)=>x==b[i]);
+function recToData(r,m){if(m!='fields')return typeof r.hex=='string'?parseHex(r.hex):null;return new TextEncoder().encode(JSON.stringify(r))}
+function encodeRec(r,o,m){const d=recToData(r,m);if(!d)return null;let p=null,f;if(m=='frame')f=d;else{p=m=='packet'?d:pus(o,d);f=frame(o,p)}return{d,cltu:buildCltu(f,o).cltu}}
+function splitCltus(b){const out=[];let i=0;while(i<b.length){if(b[i]!==0xEB||b[i+1]!==0x90)throw Error('Start sequence EB 90 not found at byte '+i);let j=i+2;while(j+8<=b.length&&!TL.every((v,k)=>b[j+k]===v))j+=8;if(j+8>b.length)throw Error('Tail sequence not found for the CLTU starting at byte '+i);out.push(b.slice(i,j+8));i=j+8}return out}
+const TESTS=[
+['CRC-16 of "123456789" = 0x29B1',()=>crc(new TextEncoder().encode('123456789'))==0x29B1],
+['BCH parity 00..01 = 74, 00..02 = 60',()=>pb([0,0,0,0,0,0,1],0)==0x74&&pb([0,0,0,0,0,0,2],0)==0x60],
+['BCH parity 1A 2B 3C 4D 5E 6F 70 = A0',()=>pb([0x1A,0x2B,0x3C,0x4D,0x5E,0x6F,0x70],0)==0xA0],
+['BCH parity 81 92 A3 55 55 55 55 = 6A',()=>pb([0x81,0x92,0xA3,0x55,0x55,0x55,0x55],0)==0x6A],
+['TC randomizer (CCSDS 231.0) starts FF 39 9E 5A 68 E9 06 F5',()=>H(rseq(8))=='FF 39 9E 5A 68 E9 06 F5'],
+['Frame header 21 23 14 07 07 AA BB CC',()=>H(frame({byp:1,ctl:0,seg:0,fecf:0,scid:0x123,vcid:5,fseq:7,map:0},[0xAA,0xBB,0xCC]))=='21 23 14 07 07 AA BB CC'],
+['Default PUS packet 18 10 C0 00 00 06 ... 88 37',()=>H(pus({apid:16,seq:0,svc:17,sub:1,pv:2,ack:0,sid:0,sl:2,pec:1},[]))=='18 10 C0 00 00 06 20 11 01 00 00 88 37'],
+['Worked-example CLTU (no randomization)',()=>H(buildCltu(Uint8Array.from([0x1A,0x2B,0x3C,0x4D,0x5E,0x6F,0x70,0x81,0x92,0xA3]),{rnd:0}).cltu)=='EB 90 1A 2B 3C 4D 5E 6F 70 A0 81 92 A3 55 55 55 55 6A C5 C5 C5 C5 C5 C5 C5 79'],
+['JSON reader accepts JSONL, CR line ends, pretty-printed and joined records',()=>{const r=[{a:1,b:"x}\"["},{a:2},{c:[1,2]}],j=x=>JSON.stringify(x);return[r.map(j).join('\n'),r.map(j).join('\r'),r.map(j).join(''),r.map(x=>JSON.stringify(x,null,2)).join('\n\n'),'['+r.map(j).join(',')+']'].every(t=>{const v=jsonValues(t),w=v.length==1?v[0]:v;return j(w)==j(r)})}],
+['Two CLTUs in one stream are split correctly',()=>{const o={byp:0,ctl:0,seg:1,fecf:1,scid:5,vcid:1,fseq:0,map:0,rnd:1},a=buildCltu(frame(o,[1,2,3]),o).cltu,b=buildCltu(frame(o,[9,8,7,6,5,4,3,2,1,0]),o).cltu,x=splitCltus(Uint8Array.from([...a,...b]));return x.length==2&&eq(x[0],a)&&eq(x[1],b)}],
+['All 63 single-bit errors per codeblock corrected',()=>{const f=Uint8Array.from([1,2,3,4,5,6,7]),c=enc(f);for(let k=0;k<63;k++){const e=c.slice();e[k>>3]^=0x80>>(k&7);if(!eq(dec(e).data,f))return false}return true}],
+['CLTU encode/decode round trip (0 to 40 bytes)',()=>{for(let n=0;n<=40;n++){const f=frame({byp:0,ctl:0,seg:1,fecf:1,scid:5,vcid:1,fseq:n,map:0},Uint8Array.from({length:n},(_,i)=>i*7));if(!eq(decodeCltu(buildCltu(f,{rnd:1}).cltu,1).frame,f))return false}return true}]];
+/*END*/
+const $=s=>document.querySelector(s);let APP=new Uint8Array(0),fmt='hex',store=[],last={},encDone=0,decDone=0,R=null;
+const PARAMS=[['apid','APID','0x10',2047],['seq','Packet seq','0',16383],['svc','Service','17',255],['sub','Subtype','1',255],['pv','PUS version','2',15],['ack','Ack flags','0',15],['sid','Source ID','0',65535],['sl','Source ID bytes','2',4],['scid','SCID','0x123',1023],['vcid','VCID','1',63],['fseq','Frame seq','0',255],['map','MAP ID','0',63]];
+$('#pg').innerHTML=PARAMS.map(([i,l,v])=>`<label>${l.toUpperCase()}<input type="text" id="p_${i}" value="${v}"></label>`).join('');
+function show(v){document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id==v));scrollTo(0,0)}
+function setFmt(f){fmt=f;$('#fh').classList.toggle('on',f=='hex');$('#fb').classList.toggle('on',f=='bin');if(encDone)runEnc(1);if(decDone)runDec(0,1)}
+const fb=b=>fmt=='hex'?H(b):B(b);
+function cp(n){navigator.clipboard&&navigator.clipboard.writeText(store[n])}
+function dl(n,d,t){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d],{type:t}));a.download=n;a.click()}
+function cltuHtml(b){if(fmt!='hex')return B(b);const p=[`<i class=s>${H(b.slice(0,2))}</i>`];for(let i=2;i<b.length-8;i+=8)p.push(`<i class="c${(i>>3)&1}">${H(b.slice(i,i+8))}</i>`);p.push(`<i class=t>${H(b.slice(-8))}</i>`);return p.join(' ')}
+function card(i,k,title,b,html){store.push(H(b));return`<div class="card" style="--k:${k};--d:${i*110}ms"><div class="ch"><b>${title}</b><span>${b.length} bytes</span><button onclick="cp(${store.length-1})">Copy hex</button></div><div class="hx">${html||fb(b)}</div></div>`}
+const msg=(c,t)=>`<div class="msg ${c}">${t}</div>`;
+const table=L=>`<table>${L.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>`;
+async function readFile(f){const b=new Uint8Array(await f.arrayBuffer()),t=new TextDecoder().decode(b),u=t.trim(),te=x=>new TextEncoder().encode(JSON.stringify(x));
+if(/^[\[{]/.test(u)){let v;try{v=jsonValues(u)}catch(e){throw Error('Invalid JSON file: '+e.message)}const j=v.length==1?v[0]:v;return Array.isArray(j)&&j.length>1?{bytes:te(j[0]),recs:j}:{bytes:te(j)}}
+return{bytes:/^[\s0-9a-fx,]*$/i.test(t)&&/[0-9a-f]/i.test(t)?parseHex(t):b}}
+function zone(z,i,t,multi){const el=$(z),id=i.slice(1),note=m=>{el.innerHTML=m+`<input type="file" hidden ${multi?'multiple':''} id="${id}">`;$(i).onchange=e=>go(e.target.files)};
+const go=async fs=>{fs=[...fs];if(!fs.length)return;try{const all=[];let b=null;for(const f of fs){const r=await readFile(f);if(!b)b=r.bytes;if(r.recs)all.push(...r.recs)}
+if(!multi&&(all.length||b[0]==123||b[0]==91))throw Error('This is a telemetry (JSON) file, not a CLTU. Load it on the Encode page first, then decode the CLTU file that Encode produces (cltus.bin or cltus.hex).');$(t).value=H(b);if(multi)setRecs(all.length?all:null);note(`✔ ${fs.length>1?fs.length+' files':fs[0].name} loaded (${all.length?all.length+' records':b.length+' bytes'})`)}catch(e){note('✘ '+e.message)}};
+$(i).onchange=e=>go(e.target.files);el.ondragover=e=>{e.preventDefault();el.classList.add('ov')};el.ondragleave=()=>el.classList.remove('ov');el.ondrop=e=>{e.preventDefault();el.classList.remove('ov');go(e.dataTransfer.files)}}
+zone('#ez','#ef','#ed',1);zone('#dz','#df','#dd');
+let RECS=null,VIEW=[],BATCH={},DEC={};
+const lab=r=>(r.source||'tlm')+(r.apid_name?' · '+r.apid_name:'');
+function setRecs(a){RECS=a;$('#bp').style.display=a?'block':'none';if(!a)return;const c={};a.forEach(r=>{const l=lab(r);c[l]=(c[l]||0)+1});
+$('#bsrc').innerHTML='<option value="">All records ('+a.length+')</option>'+Object.keys(c).sort().map(k=>`<option value="${k}">${k} (${c[k]})</option>`).join('');$('#bo').innerHTML='';$('#bar').style.width='0';bfilt()}
+function bfilt(){const s=$('#bsrc').value;VIEW=RECS.filter(r=>!s||lab(r)==s);$('#bi').value=1;bpick()}
+function bpick(){if(!RECS||!VIEW.length)return;const n=Math.max(1,Math.min(VIEW.length,parseInt($('#bi').value)||1));$('#bi').value=n;const r=VIEW[n-1];let t=`Record ${n} of ${VIEW.length}`;
+$('#bv').textContent=JSON.stringify(r,null,1).slice(0,700);try{const d=recToData(r,$('#mode').value);if(d)$('#ed').value=H(d);else t+=' · no hex field in this record';}catch(e){t+=' · '+e.message}$('#bs').textContent=t}
+const bnext=k=>{$('#bi').value=(parseInt($('#bi').value)||1)+k;bpick()};
+async function runBatch(){try{const o=opts(),m=$('#mode').value,rows=['index,record,data_bytes,cltu_bytes,status'],parts=[],hx=[];let ok=0,sk=0,er=0,i=0;const t0=performance.now();
+while(i<VIEW.length){const e=Math.min(i+120,VIEW.length);for(;i<e;i++){const r=VIEW[i];let st='ok',db='',cb='';try{const x=encodeRec(r,o,m);if(!x){st='skipped: no hex field';sk++}else{parts.push(x.cltu);hx.push(H(x.cltu));ok++;db=x.d.length;cb=x.cltu.length}}catch(err){st='error: '+err.message.replace(/,/g,';');er++}rows.push(`${i+1},${JSON.stringify(lab(r))},${db},${cb},${st}`)}
+$('#bar').style.width=(100*i/VIEW.length)+'%';await new Promise(z=>setTimeout(z))}
+const bin=new Uint8Array(parts.reduce((a,p)=>a+p.length,0));let off=0;for(const p of parts){bin.set(p,off);off+=p.length}
+BATCH={bin,hex:hx.join('\n')+'\n',csv:rows.join('\n')+'\n'};const sec=((performance.now()-t0)/1000).toFixed(1);
+$('#bo').innerHTML=msg(er||sk?'warn':'ok',`${ok} CLTUs generated${sk?', '+sk+' skipped (no hex field)':''}${er?', '+er+' failed':''} in ${sec} s. Total ${bin.length} bytes.`)+`<div class="row"><button class="pri" onclick="dl('cltus.bin',BATCH.bin,'application/octet-stream')">⬇ cltus.bin</button><button class="pri" onclick="dl('cltus.hex',BATCH.hex,'text/plain')">⬇ cltus.hex (one per line)</button><button onclick="dl('batch_report.csv',BATCH.csv,'text/csv')">⬇ batch_report.csv</button></div>`}catch(e){$('#bo').innerHTML=msg('bad','✘ '+e.message)}}
+function batchDec(all){const rn=$('#drnd').checked,seg=$('#dseg').checked,fe=$('#dfecf').checked,sl=Number($('#dsl').value)||0,pe=$('#dpec').checked;let ok=0,fx=0,bad=0,fv=0;const js=[];
+for(const c of all){try{const r=decodeCltu(c,rn);ok++;fx+=r.fixed;const fd=descFrame(r.frame,seg,fe);if(!fe||fd.L.some(x=>String(x[1]).includes('✔')))fv++;try{descPkt(fd.pay,sl,pe);js.push(JSON.stringify(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(APP))))}catch(e){}}catch(e){bad++}}
+DEC={jsonl:js.join('\n')+'\n'};return msg(bad?'warn':'ok',`Batch of ${all.length} CLTUs: ${ok} decoded, ${bad} failed, ${fx} bit error(s) corrected, ${fv} with valid FECF, ${js.length} with JSON data.`)+(js.length?`<div class="row" style="margin:0 0 14px"><button class="pri" onclick="dl('decoded.jsonl',DEC.jsonl,'text/plain')">⬇ decoded.jsonl</button></div>`:'')+msg('warn','Details below are for the first CLTU only.')}
+function opts(){const o={};for(const[i,,,max]of PARAMS){const v=Number($('#p_'+i).value);if(!Number.isInteger(v)||v<0||v>max)throw Error(`${i.toUpperCase()} must be a whole number from 0 to ${max}`);o[i]=v}for(const c of['byp','ctl','seg','fecf','pec','rnd','ff'])o[c]=$('#'+c).checked?1:0;return o}
+const NODES=['PUS','FRAME','FECF','RANDOM','BCH','CLTU'];
+function pipe(anim){const el=$('#pipe');el.innerHTML=NODES.map((n,i)=>`${i?'<span class="ar">━</span>':''}<span class="nd">${n}</span>`).join('');el.querySelectorAll('.nd,.ar').forEach((e,i)=>anim?setTimeout(()=>e.classList.add('on'),i*110):e.classList.add('on'))}
+function runEnc(skip){try{const o=opts(),d=parseHex($('#ed').value),m=$('#mode').value;if(m!='fields'&&!d.length)throw Error('Provide a packet or frame in the data box');
+let p=null,f;if(m=='frame')f=d;else{p=m=='packet'?d:pus(o,d);f=frame(o,p)}const r=buildCltu(f,o);last=r;
+$('#eo').innerHTML=rebuild(p,f,o,r,$('#ref').value.trim());encDone=1;pipe(!skip)}catch(e){$('#eo').innerHTML=msg('bad','\u2718 '+e.message);encDone=0}}
+function rebuild(p,f,o,r,ref){store=[];let h='',i=0;if(ref){const x=parseHex(ref),a=r.cltu;if(eq(a,x))h+=msg('ok','✔ PASS: CLTU matches the reference exactly.');else{let k=a.findIndex((v,j)=>v!=x[j]);if(k<0)k=Math.min(a.length,x.length);h+=msg('bad',`✘ FAIL: first difference at byte ${k} (lengths ${a.length} vs ${x.length}).`)}}
+if(p)h+=card(i++,'#37e0ff','1 · PUS COMMAND PACKET',p);h+=card(i++,'#9b6bff','2 · TC TRANSFER FRAME',f);if(o.fecf)h+=card(i++,'#3dffa0','3 · FECF (CRC-16)',f.slice(-2));
+h+=card(i++,'#ff7ad9','4 · RANDOMIZED FRAME'+(o.rnd?'':' (OFF)'),r.rand);h+=card(i++,'#ffb347','5 · BCH CHANNEL-CODED DATA',r.coded);h+=card(i++,'#37e0ff','6 · FINAL CLTU (start · blocks · tail)',r.cltu,cltuHtml(r.cltu));
+return h+`<div class="row"><button class="pri" onclick="dl('cltu.bin',last.cltu,'application/octet-stream')">⬇ Download .bin</button><button class="pri" onclick="dl('cltu.hex',H(last.cltu)+'\\n','text/plain')">⬇ Download .hex</button><button onclick="$('#dd').value=H(last.cltu);show('dec')">Send to Decode ➜</button></div>`}
+function descFrame(f,seg,fe){const L=[['Version',f[0]>>6],['Bypass flag',(f[0]>>5)&1],['Control command flag',(f[0]>>4)&1],['SCID','0x'+(((f[0]&3)<<8)|f[1]).toString(16).toUpperCase()],['VCID',f[2]>>2],['Frame length field',((f[2]&3)<<8)|f[3]],['Frame sequence number',f[4]]];let i=5,e=f.length;
+if(seg){L.push(['Segment sequence flags',f[5]>>6],['MAP ID',f[5]&63]);i=6}if(fe){e-=2;const s=(f[e]<<8)|f[e+1],c=crc(f.slice(0,e));L.push(['FECF','0x'+h4(s)+(s==c?'  ✔ valid':'  ✘ expected 0x'+h4(c))])}return{L,pay:f.slice(i,e)}}
+function descPkt(p,sl,pe){if(p.length<9+sl)throw Error('payload is too short to be a PUS packet');const n=((p[4]<<8)|p[5])+7;if(n<=p.length)p=p.slice(0,n);
+const L=[['Packet version',p[0]>>5],['Packet type',(p[0]>>4)&1?'TC':'TM'],['Secondary header flag',(p[0]>>3)&1],['APID','0x'+(((p[0]&7)<<8)|p[1]).toString(16).toUpperCase()],['Sequence flags',p[2]>>6],['Sequence count',((p[2]&63)<<8)|p[3]],['Data length field',(p[4]<<8)|p[5]],['PUS version',p[6]>>4],['Ack flags',p[6]&15],['Service type',p[7]],['Message subtype',p[8]]];
+let sid=0;for(let i=0;i<sl;i++)sid=sid*256+p[9+i];L.push(['Source ID',sid]);let e=p.length;if(pe){e-=2;const s=(p[e]<<8)|p[e+1],c=crc(p.slice(0,e));L.push(['Packet error control','0x'+h4(s)+(s==c?'  ✔ valid':'  ✘ expected 0x'+h4(c))])}
+APP=p.slice(9+sl,e);L.push(['Application data',H(APP)||'(none)']);return L}
+function runDec(inj,re){try{let c=parseHex($('#dd').value),h='';store=[];if(c.length<12)throw Error('Provide a CLTU in hex, or upload a file');if(c[0]==123||c[0]==91)throw Error('This looks like JSON text, not a CLTU (a CLTU starts with EB 90). Encode it on the Encode page first, then decode the result.');const all=splitCltus(c);if(all.length>1){h+=batchDec(all);c=all[0]}
+if(inj){c=c.slice();const k=2+Math.floor(Math.random()*(c.length-10)),b=Math.floor(Math.random()*8);c[k]^=1<<b;$('#dd').value=H(c);h+=msg('warn',`⚡ Injected a single-bit error at byte ${k}, bit ${b}.`)}
+const r=decodeCltu(c,$('#drnd').checked);h+=msg(r.fixed?'warn':'ok',r.fixed?`BCH corrected ${r.fixed} codeblock(s). Data recovered.`:'✔ No bit errors found in any codeblock.');
+h+=card(0,'#37e0ff','RECEIVED CLTU',c,cltuHtml(c))+card(1,'#ffb347','CODEBLOCKS (parity removed after check)',r.coded)+card(2,'#ff7ad9','DE-RANDOMIZED DATA',r.derand)+card(3,'#9b6bff','TC TRANSFER FRAME',r.frame);
+const fd=descFrame(r.frame,$('#dseg').checked,$('#dfecf').checked);h+=`<div class="card" style="--k:#9b6bff;--d:440ms"><div class="ch"><b>FRAME FIELDS</b></div>${table(fd.L)}</div>`;
+try{h+=`<div class="card" style="--k:#3dffa0;--d:550ms"><div class="ch"><b>PUS PACKET FIELDS</b></div>${table(descPkt(fd.pay,Number($('#dsl').value)||0,$('#dpec').checked))}</div>`}catch(e){h+=msg('warn','Packet fields not shown: '+e.message)}
+try{const j=JSON.stringify(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(APP)),null,2);h+=`<div class="card" style="--k:#ffb347;--d:660ms"><div class="ch"><b>APPLICATION DATA AS JSON</b><span>${APP.length} bytes</span></div><pre class="hx">${j.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</pre></div>`}catch(e){}
+$('#do').innerHTML=h;decDone=1}catch(e){$('#do').innerHTML=msg('bad','✘ '+e.message);decDone=0}}
+function runTests(){let n=0,h='';for(const[t,f]of TESTS){let ok=false;try{ok=f()}catch(e){}n+=ok;h+=`<div class="tr" style="--d:${TESTS.indexOf(TESTS.find(x=>x[0]==t))*90}ms"><b style="color:var(${ok?'--gr':'--rd'})">${ok?'PASS':'FAIL'}</b><span>${t}</span></div>`}
+$('#to').innerHTML=msg(n==TESTS.length?'ok':'bad',`${n} of ${TESTS.length} checks passed`)+h}
+(()=>{const c=$('#bg'),x=c.getContext('2d');let w,h,s;const rs=()=>{w=c.width=innerWidth;h=c.height=innerHeight;s=Array.from({length:110},()=>({x:Math.random()*w,y:Math.random()*h,z:Math.random()*2+.4,p:Math.random()*6}))};rs();addEventListener('resize',rs);
+(function f(t){x.clearRect(0,0,w,h);for(const a of s){a.y+=a.z*.18;if(a.y>h)a.y=0;x.globalAlpha=.35+.45*Math.sin(t/700+a.p);x.fillStyle=a.z>1.7?'#9b6bff':'#8fd3ff';x.fillRect(a.x,a.y,a.z,a.z)}requestAnimationFrame(f)})(0)})();
+/* Opened from the mission console with ?packet=<hex>: a real spacecraft telecommand, ready to encode. */
+(()=>{const q=new URLSearchParams(location.search),p=q.get('packet');if(!p)return;$('#mode').value='packet';$('#ed').value=H(parseHex(p));
+if(q.get('scid'))$('#p_scid').value=q.get('scid');show('enc');runEnc()})();
+</script></body></html>

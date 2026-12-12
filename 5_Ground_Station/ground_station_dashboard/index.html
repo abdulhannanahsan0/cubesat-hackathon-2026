@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUST CubeSat Mission Console</title>
+<style>
+/* NUST mission console — light theme on the university's seal blue #00558E */
+:root{
+  --nust:#00558E; --nust-d:#003d68; --nust-l:#2f7fc0; --nust-xl:#e3eef8;
+  --bg:#eef2f7; --card:#ffffff; --card-2:#f6f9fc; --line:#d9e2ec; --line-2:#c6d3e1;
+  --ink:#0b2540; --ink-2:#3c5670; --ink-3:#71879c;
+  --ok:#0a8f3c; --warn:#c77d00; --crit:#c62828; --stale:#8a99a8; --gold:#c9a227;
+  --x:#d64545; --y:#1f9d55; --z:#2f6fd6;
+  --mono:ui-monospace,"JetBrains Mono","SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  --r:10px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);display:grid;grid-template-columns:248px minmax(0,1fr);overflow:hidden}
+button{font:inherit;cursor:pointer}
+.mono{font-family:var(--mono)}
+
+/* ------------------------------------------------------------- sidebar */
+aside{background:linear-gradient(180deg,var(--nust) 0%,var(--nust-d) 100%);color:#fff;display:flex;flex-direction:column;min-height:0}
+.seal{display:flex;flex-direction:column;align-items:center;text-align:center;padding:22px 16px 16px;border-bottom:1px solid #ffffff22}
+.seal img{width:84px;height:84px;border-radius:50%;background:#fff;padding:3px;box-shadow:0 4px 18px #00000040}
+.seal .uni{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#cfe2f4;margin-top:10px;line-height:1.5}
+.seal .msn{font:700 17px var(--sans);letter-spacing:.06em;margin-top:4px}
+.seal .gs{font:12px var(--mono);color:#b9d4ec}
+nav{flex:1;overflow-y:auto;padding:8px 10px}
+.ngrp{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#a9c7e3;padding:14px 10px 6px}
+nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;color:#e6f0fa;padding:9px 10px;border-radius:8px;font-size:13.5px}
+nav button:hover{background:#ffffff14}
+nav button[aria-selected=true]{background:#fff;color:var(--nust);font-weight:600;box-shadow:0 2px 8px #00000030}
+nav .ic{width:22px;height:22px;flex:none;border-radius:6px;display:grid;place-items:center;font:700 10px var(--mono);background:#ffffff1f;color:#fff}
+nav button[aria-selected=true] .ic{background:var(--nust);color:#fff}
+nav .tk{margin-left:auto;font:700 10px var(--mono);color:#ffd76a}
+nav button[aria-selected=true] .tk{color:var(--gold)}
+nav .cnt{margin-left:auto;background:var(--crit);color:#fff;font:700 10px var(--mono);border-radius:9px;padding:1px 6px}
+.side-foot{padding:12px 16px;border-top:1px solid #ffffff22;font:11px var(--mono);color:#cfe2f4}
+.side-foot b{color:#fff}
+
+/* ------------------------------------------------------------- top bar */
+#wrap{display:flex;flex-direction:column;min-height:0;position:relative}
+header{display:flex;align-items:center;gap:14px;padding:12px 22px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:19px;margin:0;font-weight:700;color:var(--ink)}
+header .crumb{font-size:12px;color:var(--ink-3)}
+.chips{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap;align-items:center}
+.chip{display:flex;flex-direction:column;padding:4px 12px;border-radius:8px;background:var(--card-2);border:1px solid var(--line);min-width:70px}
+.chip .k{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3)}
+.chip .v{font:600 13.5px var(--mono)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;background:var(--stale);vertical-align:middle}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 3px #0a8f3c22}.dot.warn{background:var(--warn)}.dot.crit{background:var(--crit)}
+#tcBtn{background:var(--nust);color:#fff;border:0;border-radius:8px;padding:10px 16px;font-weight:700;letter-spacing:.03em;display:flex;align-items:center;gap:8px}
+#tcBtn:hover{background:var(--nust-l)}
+#tcBtn .car{font-size:10px}
+
+/* telecommand dropdown */
+#tcMenu{position:absolute;right:22px;top:66px;width:min(460px,calc(100vw - 30px));background:var(--card);border:1px solid var(--line-2);border-radius:12px;box-shadow:0 18px 40px #0b254035;z-index:20;padding:16px;display:none}
+#tcMenu.open{display:block}
+#tcMenu h3{margin:0 0 10px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--nust)}
+.f{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--ink-3);margin-bottom:8px}
+.f input,.f select{background:var(--card-2);border:1px solid var(--line-2);border-radius:7px;padding:7px 9px;font:13px var(--mono);color:var(--ink)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tc-prev{font:12.5px var(--mono);background:var(--nust-xl);color:var(--nust-d);padding:8px 10px;border-radius:7px;margin:4px 0 10px;word-break:break-all}
+.btn{background:var(--nust);color:#fff;border:0;border-radius:7px;padding:8px 14px;font-weight:600}
+.btn:hover{background:var(--nust-l)}
+.btn.ghost{background:var(--card-2);color:var(--ink);border:1px solid var(--line-2)}
+.btn:disabled{opacity:.5;cursor:default}
+.tc-hist{margin-top:12px;border-top:1px solid var(--line);padding-top:8px;max-height:190px;overflow:auto}
+.tc-hist div{display:flex;gap:8px;font:12px var(--mono);padding:3px 0;align-items:center}
+.vchip{font:700 10px var(--mono);padding:1px 6px;border-radius:4px;background:var(--card-2);color:var(--ink-3)}
+.vchip.ok{background:#e3f4ea;color:var(--ok)}.vchip.bad{background:#fbe6e6;color:var(--crit)}.vchip.wait{background:#fff3dc;color:var(--warn)}
+.note{font-size:12.5px;color:var(--ink-2);line-height:1.55}
+.out{font:12.5px var(--mono);margin-top:6px;color:var(--ink-2)}
+
+/* ------------------------------------------------------------- content */
+main{flex:1;overflow:auto;padding:20px 22px 30px}
+section{display:none}section.on{display:block}
+.g{display:grid;gap:16px;grid-template-columns:repeat(12,minmax(0,1fr))}
+.s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s12{grid-column:span 12}
+@media (max-width:1250px){.s3,.s4,.s5{grid-column:span 6}.s7,.s8{grid-column:span 12}}
+@media (max-width:820px){body{grid-template-columns:1fr;overflow:auto}aside{display:block}nav{display:flex;overflow-x:auto}.ngrp,.seal .uni{display:none}nav button{white-space:nowrap;width:auto}.side-foot{display:none}
+  .s3,.s4,.s5,.s6,.s7,.s8{grid-column:span 12}#tcMenu{top:120px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 1px 2px #0b25400d;min-width:0;display:flex;flex-direction:column}
+.ch{display:flex;align-items:center;gap:10px;padding:12px 16px 0}
+.ch h2{margin:0;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2);font-weight:700}
+.ch .hint{font-size:11.5px;color:var(--ink-3);margin-left:auto}
+.cb{padding:12px 16px 16px;flex:1;min-height:0}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px}
+.kv .k{color:var(--ink-3)}.kv .v{text-align:right;font-family:var(--mono)}
+.v-ok{color:var(--ok)}.v-warn{color:var(--warn)}.v-crit{color:var(--crit)}.v-stale{color:var(--stale)}
+canvas{display:block;width:100%}
+.big{font:700 30px var(--mono);letter-spacing:-.01em}
+.big small{font-size:14px;color:var(--ink-3);font-weight:500;margin-left:4px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.tile{background:var(--card-2);border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+.tile .k{font-size:11px;color:var(--ink-3)}
+.tile .v{font:700 20px var(--mono);margin-top:2px}
+.tile .v small{font-size:12px;color:var(--ink-3);font-weight:500;margin-left:3px}
+.sens{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.sensor{border:1px solid var(--line);border-radius:9px;padding:12px;background:var(--card-2)}
+.sensor h4{margin:0 0 2px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.sensor .sub{font:11px var(--mono);color:var(--ink-3);margin-bottom:8px}
+.axes{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px 10px;font:12.5px var(--mono)}
+.axes .h{font-size:10.5px;color:var(--ink-3);text-align:right}
+.axes .l{color:var(--ink-3);font-size:11.5px}
+.axes .n{text-align:right}
+.pill{font:700 10.5px var(--mono);padding:2px 8px;border-radius:20px;background:var(--card-2);border:1px solid var(--line-2);color:var(--ink-3)}
+.pill.ok{background:#e3f4ea;border-color:#b7e2c7;color:var(--ok)}.pill.warn{background:#fff3dc;border-color:#f3d79a;color:var(--warn)}.pill.crit{background:#fbe6e6;border-color:#f1b9b9;color:var(--crit)}
+.timeline{display:flex;flex-direction:column;gap:2px;max-height:300px;overflow:auto}
+.ev{display:grid;grid-template-columns:70px 64px 1fr;gap:8px;font-size:12.5px;padding:6px 4px;border-bottom:1px solid var(--line)}
+.ev .t{font-family:var(--mono);color:var(--ink-3)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font:11.5px var(--mono);color:var(--ink-2);margin-bottom:4px}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.empty{color:var(--ink-3);font-size:13px;padding:18px;text-align:center}
+.req{background:linear-gradient(90deg,var(--nust-xl),#fff);border:1px solid #c7dbee;border-left:5px solid var(--nust);border-radius:var(--r);padding:14px 18px;margin-bottom:16px}
+.req h2{margin:0 0 4px;font-size:16px;color:var(--nust-d)}
+.req .lvl{font:700 10.5px var(--mono);color:#fff;background:var(--nust);border-radius:4px;padding:2px 7px;margin-left:8px;vertical-align:middle}
+.req ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;color:var(--ink-2)}
+.req .impl{font-size:12.5px;color:var(--ink-2);margin-top:6px}
+.bench{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.drop{border:2px dashed var(--line-2);border-radius:9px;padding:10px 14px;font-size:12.5px;color:var(--ink-3);background:var(--card-2)}
+.res img{max-width:100%;border-radius:8px;border:1px solid var(--line)}
+.metric{display:inline-flex;flex-direction:column;background:var(--card-2);border:1px solid var(--line);border-radius:9px;padding:8px 14px;margin:0 8px 8px 0}
+.metric .k{font-size:11px;color:var(--ink-3)}.metric .v{font:700 18px var(--mono)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;color:var(--ink-3);font-weight:600;font-size:11px;letter-spacing:.06em;text-transform:uppercase;padding:6px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);font-family:var(--mono)}
+.wrapx{overflow-x:auto}
+.dials{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(180px,.8fr);gap:12px;align-items:center}
+@media (max-width:900px){.dials{grid-template-columns:1fr 1fr}}
+.dlegend div{font-size:12.5px;display:flex;align-items:center;gap:8px;margin:4px 0}
+.dlegend i{width:16px;height:3px;border-radius:2px;display:inline-block}
+.dials3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.aifeed{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:16px}
+@media (max-width:1100px){.aifeed{grid-template-columns:1fr}}
+.aihist{display:flex;flex-direction:column;gap:6px;max-height:520px;overflow:auto}
+.aihist button{text-align:left;background:var(--card-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:12px}
+.aihist button.on{border-color:var(--nust);box-shadow:0 0 0 2px #00558E33}
+.aihist .st{font:700 10px var(--mono);float:right}
+.embed{width:100%;height:calc(100vh - 200px);min-height:560px;border:0;border-radius:var(--r);background:var(--bg)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line-2);border-top-color:var(--nust);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<aside>
+  <div class="seal">
+    <img src="/nust_logo.png" alt="NUST seal">
+    <div class="uni">National University of<br>Sciences &amp; Technology</div>
+    <div class="msn" id="msn">CUBESAT-1</div>
+    <div class="gs" id="stn">GS-01</div>
+  </div>
+  <nav role="tablist" aria-orientation="vertical">
+    <div class="ngrp">Spacecraft</div>
+    <button data-v="mission" aria-selected="true"><span class="ic">MS</span>Mission</button>
+    <button data-v="adcs" aria-selected="false"><span class="ic">AD</span>ADCS &amp; sensors</button>
+    <button data-v="power" aria-selected="false"><span class="ic">PW</span>Power &amp; thermal</button>
+    <button data-v="link" aria-selected="false"><span class="ic">LK</span>Link &amp; GPS</button>
+    <div class="ngrp">Hackathon tasks</div>
+    <button data-v="t3" aria-selected="false"><span class="ic">03</span>Payload chain<span class="tk">INT</span></button>
+    <button data-v="t4" aria-selected="false"><span class="ic">04</span>CLTU generator<span class="tk">INT</span></button>
+    <button data-v="t5" aria-selected="false"><span class="ic">05</span>HK telemetry<span class="tk">ADV</span></button>
+    <button data-v="t6" aria-selected="false"><span class="ic">06</span>CORTEX client<span class="tk">ADV</span></button>
+    <button data-v="t7" aria-selected="false"><span class="ic">07</span>Body-to-NED<span class="tk">INT</span></button>
+    <button data-v="t810" aria-selected="false"><span class="ic">08</span>Attitude experiments<span class="tk">8·9·10</span></button>
+    <button data-v="t11" aria-selected="false"><span class="ic">11</span>Object detection<span class="tk">INT</span></button>
+    <button data-v="t12" aria-selected="false"><span class="ic">12</span>Thermal anomaly<span class="tk">INT</span></button>
+    <button data-v="t13" aria-selected="false"><span class="ic">13</span>RGB + thermal fusion<span class="tk">ADV</span></button>
+    <div class="ngrp">Ground</div>
+    <button data-v="log" aria-selected="false"><span class="ic">EV</span>Events &amp; log<span class="cnt" id="evCnt" hidden></span></button>
+  </nav>
+  <div class="side-foot">Ground radio <b id="port">—</b><br>Spacecraft time <b id="sctime">—</b></div>
+</aside>
+
+<div id="wrap">
+<header>
+  <div><div class="crumb" id="crumb">Spacecraft</div><h1 id="title">Mission</h1></div>
+  <div class="chips">
+    <div class="chip" id="benchChip" hidden style="background:#fff3dc;border-color:#f3d79a"><span class="k">Test bench</span><span class="v v-warn">OBC over USB</span></div>
+    <div class="chip"><span class="k">Link</span><span class="v"><span class="dot" id="linkDot"></span><span id="link">IDLE</span></span></div>
+    <div class="chip"><span class="k">Mode</span><span class="v" id="mode">—</span></div>
+    <div class="chip"><span class="k">MET</span><span class="v" id="met">—</span></div>
+    <div class="chip"><span class="k">PKT</span><span class="v" id="clock">--:--:--</span></div>
+    <div class="chip"><span class="k">Frames</span><span class="v" id="frames">0</span></div>
+    <div class="chip"><span class="k">CRC err</span><span class="v" id="crc">0</span></div>
+    <button id="tcBtn" aria-expanded="false">Telecommand <span class="car">▼</span></button>
+  </div>
+</header>
+
+<div id="tcMenu" role="dialog" aria-label="Send a telecommand">
+  <h3>Send telecommand</h3>
+  <div class="row2">
+    <label class="f">Group<select id="tcGroup"></select></label>
+    <label class="f">Command<select id="tcCmd"></select></label>
+  </div>
+  <div id="tcDesc" class="note" style="margin-bottom:8px"></div>
+  <div class="row2" id="tcArgs"></div>
+  <div class="tc-prev" id="tcPrev">TC</div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <button class="btn" id="tcSend">Uplink</button><button class="btn ghost" id="tcClose">Close</button>
+    <span class="out" id="tcOut"></span>
+  </div>
+  <div class="tc-hist" id="tcHist"></div>
+</div>
+
+<main>
+<!-- ================================================================ MISSION -->
+<section id="v-mission" class="on">
+  <div class="g">
+    <div class="card s3"><div class="ch"><h2>Spacecraft health</h2></div><div class="cb">
+      <div class="big" id="mBatt">—<small>V</small></div><div class="note" id="mBattSub">battery</div>
+      <canvas id="battGauge" height="16" style="margin:8px 0 14px"></canvas>
+      <div class="kv" id="mHealth"></div></div></div>
+    <div class="card s6"><div class="ch"><h2>Attitude</h2><span class="hint">BNO055 quaternion · drag to rotate</span></div>
+      <div class="cb"><canvas id="att" height="330"></canvas>
+        <div class="tiles" style="margin-top:10px" id="eulTiles"></div></div></div>
+    <div class="card s3"><div class="ch"><h2>Position</h2><span class="hint" id="gpsHint">NEO-6M</span></div><div class="cb">
+      <canvas id="mapMini" height="150"></canvas><div class="kv" style="margin-top:10px" id="mPos"></div></div></div>
+    <div class="card s7"><div class="ch"><h2>Event timeline</h2><span class="hint">PUS service 5</span></div><div class="cb"><div class="timeline" id="mEvents"></div></div></div>
+    <div class="card s5"><div class="ch"><h2>Uplink history</h2><span class="hint">PUS service 1 verification</span></div><div class="cb"><div class="timeline" id="mCmds"></div></div></div>
+  </div>
+</section>
+
+<!-- ================================================================ ADCS -->
+<section id="v-adcs">
+  <div class="g">
+    <div class="card s12"><div class="ch"><h2>Attitude sensors</h2><span class="hint">I2C0 bus · BNO055, MPU6500, magnetometer, barometer, sun sensor</span></div>
+      <div class="cb"><div class="sens" id="sens"></div></div></div>
+    <div class="card s6"><div class="ch"><h2>Body rates</h2><span class="hint" id="rateSrc">BNO055 gyro · °/s</span></div><div class="cb"><div class="legend" id="lg-gyro"></div><canvas id="pl-gyro" height="200"></canvas></div></div>
+    <div class="card s6"><div class="ch"><h2>Acceleration</h2><span class="hint" id="accSrc">BNO055 · mg</span></div><div class="cb"><div class="legend" id="lg-acc"></div><canvas id="pl-acc" height="200"></canvas></div></div>
+  </div>
+</section>
+
+<!-- ================================================================ POWER -->
+<section id="v-power">
+  <div class="g">
+    <div class="card s4"><div class="ch"><h2>Battery</h2></div><div class="cb"><div class="tiles" id="pTiles"></div>
+      <div class="note" style="margin-top:12px">Autonomous safing: below <b>13.6 V</b> the OBC drops to SAFE, below <b>12.8 V</b> to SURVIVAL (Telecommand ▸ SET_BATT_THRESH changes the trip points).</div></div></div>
+    <div class="card s8"><div class="ch"><h2>Solar array currents</h2><span class="hint">6 panels · mA</span></div><div class="cb"><canvas id="solar" height="180"></canvas></div></div>
+    <div class="card s6"><div class="ch"><h2>Battery voltage &amp; current</h2></div><div class="cb"><div class="legend" id="lg-pw"></div><canvas id="pl-pw" height="120"></canvas><div class="legend" id="lg-pi" style="margin-top:8px"></div><canvas id="pl-pi" height="100"></canvas></div></div>
+    <div class="card s6"><div class="ch"><h2>Temperatures</h2><span class="hint">°C</span></div><div class="cb"><div class="legend" id="lg-temp"></div><canvas id="pl-temp" height="200"></canvas></div></div>
+  </div>
+</section>
+
+<!-- ================================================================ LINK -->
+<section id="v-link">
+  <div class="g">
+    <div class="card s4"><div class="ch"><h2>ESP-NOW link</h2><span class="hint">Heltec V3 · APID 0x500</span></div><div class="cb"><div class="tiles" id="lTiles"></div>
+      <div class="note" style="margin-top:12px">TM/TC on ESP-NOW between the two Heltec V3 boards; images, video and the live ADCS side channel go over Wi-Fi from the Pi 5 (Task 3).</div></div></div>
+    <div class="card s8"><div class="ch"><h2>Ground track</h2><span class="hint" id="trkHint">GPS fixes</span></div><div class="cb"><canvas id="map" height="320"></canvas></div></div>
+    <div class="card s6"><div class="ch"><h2>Signal</h2><span class="hint">dBm</span></div><div class="cb"><div class="legend" id="lg-rssi"></div><canvas id="pl-rssi" height="180"></canvas></div></div>
+    <div class="card s6"><div class="ch"><h2>Onboard archive</h2><span class="hint">OBC SD card · APID 0x110</span></div><div class="cb"><div class="kv" id="lArch"></div></div></div>
+  </div>
+</section>
+
+<!-- ================================================================ TASK 3 -->
+<section id="v-t3">
+  <div class="req"><h2>Task 3 — Establishing the payload chain <span class="lvl">INTERMEDIATE</span></h2>
+    <ul><li>Ground commands imaging 15 s later; the OBC waits, commands the payload with the ADCS data at imaging time.</li>
+      <li>Payload stores the image, negotiates with the OBC to free the channel, sends it to ground, frees the channel; OBC resumes TM/TC.</li>
+      <li>Ground displays the image with the ADCS parameters. KPI: video + telemetry displayed. Bonus: payload data without interrupting ADCS.</li></ul>
+    <div class="impl"><b>Test here:</b> plan the capture below (or Telecommand ▸ Payload chain ▸ SCHEDULE_IMAGING) and watch the hand-over.</div></div>
+  <iframe class="embed" data-src="/payload_chain.html?embed=1" title="Payload chain"></iframe>
+</section>
+
+<!-- ================================================================ TASK 4 -->
+<section id="v-t4">
+  <div class="req"><h2>Task 4 — CCSDS-compliant telecommand CLTU generator <span class="lvl">INTERMEDIATE</span></h2>
+    <ul><li>PUS telecommand → TC Transfer Frame (SCID, VCID, sequence number, bypass/control flags, segment header, FECF) → randomization → BCH(63,56) → start + tail = CLTU.</li>
+      <li>Every intermediate stage in hex and binary; CLTU exported as .bin and .hex; verification against reference vectors.</li></ul>
+    <div class="impl">Team-mate's generator: C++ command-line tool (<span class="mono">Task04_CLTU_Generator/cltu_generator</span>) and the console below. Randomizer corrected to the CCSDS 231.0 TC sequence; output is byte-identical to the Task 6 client's CLTU encoder.</div></div>
+  <div class="g">
+    <div class="card s7"><div class="ch"><h2>Encode a real telecommand</h2><span class="hint">the PUS packets this GS uplinks</span></div><div class="cb">
+      <div class="row2"><label class="f">Telecommand<input id="c4cmd" value="TC SET_MODE 1"></label><label class="f">SCID<input id="c4scid" value="0x123"></label></div>
+      <div class="bench"><button class="btn" id="c4go">Open in CLTU generator</button><span class="out" id="c4out"></span></div>
+      <div class="timeline" id="c4hist" style="margin-top:10px;max-height:150px"></div></div></div>
+    <div class="card s5"><div class="ch"><h2>Verification</h2><span class="hint">C++ unit tests + reference vectors</span></div><div class="cb">
+      <div class="bench"><button class="btn ghost" id="c4ver">Run verification</button></div><div class="out" id="c4vout"></div><div id="c4vres" style="margin-top:8px"></div></div></div>
+  </div>
+  <iframe class="embed" id="c4frame" data-src="/cltu_console.html" title="CLTU generator" style="margin-top:16px"></iframe>
+</section>
+
+<!-- ================================================================ TASK 5 -->
+<section id="v-t5">
+  <div class="req"><h2>Task 5 — Housekeeping acquisition, scheduling &amp; packetization <span class="lvl">ADVANCED</span></h2>
+    <ul><li>Parameters from EPS, ADCS, OBC, COMM, payload at different rates (4 Hz / 1 Hz / 0.2 Hz), grouped into PUS packets by rate.</li>
+      <li>Change the rate of any subset by telecommand; regrouped packets; invalid/unsupported requests rejected; safety-critical TM protected; buffering when downstream is unavailable.</li></ul>
+    <div class="impl"><b>Test here:</b> use the form below or Telecommand ▸ HK service (HK_PARAMS, HK_RATE, HK_GATE …). Verdicts appear in the uplink history.</div></div>
+  <iframe class="embed" data-src="/hk.html?embed=1" title="HK service"></iframe>
+</section>
+
+<!-- ================================================================ TASK 6 -->
+<section id="v-t6">
+  <div class="req"><h2>Task 6 — Multi-client ground station for the CORTEX server <span class="lvl">ADVANCED</span></h2>
+    <ul><li>Four TCP clients (Control, Monitoring, TC, TM) with ACK/NACK handling; BD segment, TC frame and CLTU uplink.</li>
+      <li>TM decoding and engineering conversion driven by a runtime JSON file; adaptive GUI for any number of parameters.</li></ul>
+    <div class="impl" style="margin-top:8px"><b>Why this is a second ground station.</b> Task 6 is not about our CubeSat. On evaluation day the
+      organisers run a <b>CORTEX server</b> (a commercial ground-station front end) with <b>their own simulated satellite</b> behind it. The task is to
+      write the client that controls it: four TCP connections (Control, Monitoring, Telecommand, Telemetry), TC frames and CLTUs going up,
+      and telemetry frames coming back whose layout is only known from a JSON file they hand out. So it has its own satellite, its own
+      telemetry and its own console — what you see below. It shares nothing with our ESP-NOW link.
+      <div class="mono" style="margin-top:6px;font-size:12px">our CubeSat  ⇄ Heltec ⇄ ESP-NOW ⇄ Heltec ⇄ <b>this GS</b> (all other pages)<br>
+      organisers' satellite ⇄ CORTEX server ⇄ 4 × TCP ⇄ <b>Task 6 client</b> (this page)</div>
+      Until their server exists, <b>Start with mock CORTEX server</b> runs our stand-in (with its own simulated satellite) so the client can be shown working.</div>
+    <div class="bench" style="margin-top:10px">
+      <button class="btn" id="cxMock">Start with mock CORTEX server</button>
+      <label class="f" style="margin:0;flex-direction:row;align-items:center;gap:6px">CORTEX server IP <input id="cxIp" placeholder="e.g. 10.0.0.5" size="14"></label>
+      <button class="btn ghost" id="cxReal">Connect to real server</button>
+      <button class="btn ghost" id="cxStop">Stop</button>
+      <span class="out" id="t6state"></span></div></div>
+  <iframe class="embed" id="t6frame" title="CORTEX ground station"></iframe>
+</section>
+
+<!-- ================================================================ TASK 7 -->
+<section id="v-t7">
+  <div class="req"><h2>Task 7 — Body-to-NED attitude determination &amp; frame transformation <span class="lvl">INTERMEDIATE</span></h2>
+    <ul><li>Transform vectors between the body frame and local North-East-Down with the quaternion: g<sub>body</sub> = q ⊗ (0, 0, +9.81) ⊗ q*.</li>
+      <li>Validate against the measured gravity vector on hover / constant-velocity samples; quantify the residual.</li>
+      <li>Show Euler transforms becoming ill-conditioned near ±90° pitch while the quaternion form does not.</li></ul>
+    <div class="impl">Default source: the CubeSat's own telemetry — the BNO055 quaternion (two units averaged on the flight stack) and accelerometer.
+      Alternatives: the team's ESP32 + HW-290 sketch (<span class="mono">Task07_Body_to_NED/firmware/ESP32_HW290_NED</span>) on USB, or the simulated board.
+      Board commands apply to the HW-290 sketch only.</div></div>
+  <div class="g">
+    <div class="card s4"><div class="ch"><h2>Board link</h2><span class="hint" id="t7src">not connected</span></div><div class="cb">
+      <label class="f">Serial port<select id="t7port"></select></label>
+      <div class="bench"><button class="btn" id="t7con">Connect</button><button class="btn ghost" id="t7dis">Disconnect</button><button class="btn ghost" id="t7ref">↻ ports</button></div>
+      <div class="note" style="margin:12px 0 6px">Commands <span style="color:var(--ink-3)">(CubeSat source: c restarts OBC mag calibration, r restarts the session, d Euler demo, i self-test · HW-290 source: sent to the board)</span></div>
+      <div class="bench">
+        <button class="btn ghost" data-t7="c" title="rotate through all orientations for 30 s">c · calibrate mag</button>
+        <button class="btn ghost" data-t7="r" title="hold still, +X north, +Z down, 3 s">r · north/level reference</button>
+        <button class="btn ghost" data-t7="d">d · ±90° Euler demo</button>
+        <button class="btn ghost" data-t7="i">i · diagnostics</button></div>
+      <div class="kv" style="margin-top:14px" id="t7flags"></div></div></div>
+    <div class="card s4"><div class="ch"><h2>Body frame in NED</h2><span class="hint">drag to rotate</span></div><div class="cb">
+      <canvas id="att7" height="260"></canvas><div class="tiles" style="margin-top:10px" id="t7eul"></div></div></div>
+    <div class="card s4"><div class="ch"><h2>Gravity check</h2><span class="hint">m/s² in body axes</span></div><div class="cb">
+      <div class="wrapx"><table><tr><th></th><th>predicted q⊗g⊗q*</th><th>measured −a</th><th>residual</th></tr><tbody id="t7g"></tbody></table></div>
+      <div class="legend" id="lg-t7" style="margin-top:10px"></div><canvas id="pl-t7" height="120"></canvas></div></div>
+    <div class="card s5"><div class="ch"><h2>Board console</h2></div><div class="cb"><div class="timeline mono" id="t7con_log" style="font-size:11.5px;max-height:260px"></div></div></div>
+    <div class="card s7"><div class="ch"><h2>Analyse</h2><span class="hint">residual on quasi-static samples + Euler singularity</span></div><div class="cb">
+      <div class="bench"><button class="btn" id="t7an">Analyse this session</button>
+        <label class="drop">Saved capture (.txt/.csv) <input type="file" id="t7file" accept=".txt,.csv,.log"></label>
+        <button class="btn ghost" id="t7up">Analyse file</button><button class="btn ghost" id="t7demo">Demo flight</button></div>
+      <div class="out" id="t7out"></div><div id="t7res" class="res" style="margin-top:12px"></div></div></div>
+  </div>
+</section>
+
+<!-- ================================================================ TASKS 8-10 -->
+<section id="v-t810">
+  <div class="req"><h2>Tasks 8 · 9 · 10 — Attitude estimation experiments <span class="lvl">INT · ADV · ADV</span></h2>
+    <ul><li><b>8</b> Raw gyro dead reckoning vs BNO055 fusion — drift rate in °/min during a hover-and-hold.</li>
+      <li><b>9</b> Own complementary + 2-state Kalman (angle, bias) vs BNO055 — RMS static/dynamic; Kalman bias = Task 8 drift.</li>
+      <li><b>10</b> Rate from accel/mag angles only with a constant-velocity Kalman filter vs the gyro — lag vs noise as Q is tuned.</li></ul></div>
+  <div class="g">
+    <div class="card s12"><div class="ch"><h2>Live</h2><span class="hint" id="alSrc">waiting for ADCS data…</span></div><div class="cb">
+      <div class="bench">
+        <label class="f" style="margin:0">Data source<select id="alSource"><option value="">CubeSat telemetry (BNO055 via ESP-NOW)</option></select></label>
+        <button class="btn" id="alFast" title="SET_TM_RATE 0x200 and 0x210 to 50 ms">20 Hz live mode</button>
+        <button class="btn ghost" id="alSlow">Normal rate</button>
+        <button class="btn ghost" id="alReset" title="restart the integrators from the current reference attitude">Reset estimators</button>
+        <span class="out" id="alMsg"></span></div>
+      <div class="dials" style="margin-top:12px">
+        <div><canvas id="dl-roll" height="190"></canvas></div><div><canvas id="dl-pitch" height="190"></canvas></div><div><canvas id="dl-yaw" height="190"></canvas></div>
+        <div class="dlegend"><div><i style="background:#0b2540"></i>reference fusion</div><div><i style="background:#1f9d55"></i>own Kalman (Task 9)</div>
+          <div><i style="background:#d64545"></i>raw gyro dead reckoning (Task 8)</div><div><i style="background:#c9a227"></i>accel/mag only</div>
+          <div class="note" style="margin-top:8px" id="alStatic"></div></div>
+      </div></div></div>
+
+    <div class="card s4"><div class="ch"><h2>Task 8 · drift</h2><span class="hint" id="t8h">body-axis drift during hover-and-hold</span></div><div class="cb">
+      <div class="dials3"><canvas id="ga-0" height="110"></canvas><canvas id="ga-1" height="110"></canvas><canvas id="ga-2" height="110"></canvas></div>
+      <div class="note" id="t8cal" style="margin-top:6px"></div>
+      <div class="legend" id="lg-dr" style="margin-top:8px"></div><canvas id="pl-dr" height="140"></canvas></div></div>
+    <div class="card s4"><div class="ch"><h2>Task 9 · own fusion vs reference</h2><span class="hint">RMS error, °</span></div><div class="cb">
+      <div class="wrapx"><table><thead><tr><th></th><th>roll</th><th>pitch</th><th>yaw</th></tr></thead><tbody id="t9tab"></tbody></table></div>
+      <label class="f" style="margin-top:10px">Plot axis<select id="t9ax"><option value="0">roll</option><option value="1">pitch</option><option value="2">yaw</option></select></label>
+      <div class="legend" id="lg-t9"></div><canvas id="pl-t9" height="140"></canvas></div></div>
+    <div class="card s4"><div class="ch"><h2>Task 10 · rate without gyro</h2><span class="hint">constant-velocity Kalman on accel/mag angles</span></div><div class="cb">
+      <div class="row2"><label class="f">Process noise Q (°²/s³)<select id="t10q"><option>0.1</option><option>1</option><option selected>10</option><option>100</option><option>1000</option><option>10000</option></select></label>
+        <label class="f">Axis<select id="t10ax"><option value="0">roll</option><option value="1">pitch</option><option value="2" selected>yaw</option></select></label></div>
+      <div id="t10m"></div>
+      <div class="legend" id="lg-t10"></div><canvas id="pl-t10" height="140"></canvas>
+      <div class="note">Small Q: smooth but lags behind the gyro. Large Q: follows quickly but noisy — the Task 10 trade-off.</div></div></div>
+
+    <div class="card s12"><div class="ch"><h2>Live data</h2><span class="hint" id="alRate"></span></div><div class="cb"><div class="wrapx"><table>
+      <thead><tr><th>quantity</th><th>x / roll</th><th>y / pitch</th><th>z / yaw</th><th>unit</th></tr></thead><tbody id="alData"></tbody></table></div></div></div>
+  </div>
+  <h3 style="margin:22px 0 10px;color:var(--nust-d)">Flight log — record, then analyse the whole flight</h3>
+  <div class="g">
+    <div class="card s5"><div class="ch"><h2>1 · Record a flight log</h2><span class="hint">TC 0x47 ADCS_LOG</span></div><div class="cb">
+      <div class="row2"><label class="f">Rate (Hz)<select id="alRate"><option>50</option><option selected>100</option><option>200</option></select></label>
+        <label class="f">Duration (s)<input id="alDur" type="number" value="300" min="1" max="1800"></label></div>
+      <label class="f">Destination<select id="alFlags"><option value="1">OBC SD card (flight)</option><option value="2">USB console (bench)</option><option value="3">both</option></select></label>
+      <div class="bench"><button class="btn" id="alStart">Start logging</button><button class="btn ghost" id="alStop">Stop</button><span class="out" id="alOut"></span></div>
+      <div class="note" style="margin-top:10px">Profile: hover 15 s → slow rotations → <b>≥ 60 s hover-and-hold</b> → fast rotations in place → hold.</div>
+      <div class="timeline" id="alEv" style="margin-top:10px;max-height:120px"></div></div></div>
+    <div class="card s7"><div class="ch"><h2>2 · Analyse</h2><span class="hint">runs task8 / task9 / task10 on the log</span></div><div class="cb">
+      <div class="bench"><label class="drop">Flight log CSV (ADCSnnn.CSV) <input type="file" id="adFile" accept=".csv"></label>
+        <button class="btn" id="adRun">Analyse file</button><button class="btn ghost" id="adDemo">Run on demo flight</button></div>
+      <div class="out" id="adOut"></div>
+      <div id="adRes" class="res" style="margin-top:12px"></div></div></div>
+  </div>
+</section>
+
+<!-- ================================================================ TASK 11 -->
+<section id="v-t11">
+  <div class="req"><h2>Task 11 — Lightweight object detection on the Raspberry Pi 5 <span class="lvl">INTERMEDIATE</span></h2>
+    <ul><li>Detect selected objects (vehicles) in RGB images from 40–50 m; report boxes, labels, confidence, inference time/FPS, precision/recall/mAP.</li></ul>
+    <div class="impl">YOLOv8n ONNX runs on the Pi 5 on every capture; each image that comes down is analysed again here and the two results are shown side by side.</div></div>
+  <div class="card" style="margin-bottom:16px"><div class="ch"><h2>Downlinked from the CubeSat — analysed on arrival</h2>
+    <span class="hint"><button class="btn" data-cap="CAPTURE_OPTICAL">Capture image now</button></span></div>
+    <div class="cb aifeed"><div id="ai-detect-main"><div class="empty">No product downlinked yet — press Capture image now, or schedule imaging (Task 3).</div></div>
+      <div><div class="note" style="margin-bottom:6px">History</div><div class="aihist" id="ai-detect-hist"></div></div></div></div>
+  <div class="g"><div class="card s12"><div class="ch"><h2>Test with your own image</h2></div><div class="cb">
+    <div class="bench"><label class="drop">Image <input type="file" id="dtFile" accept="image/*"></label>
+      <button class="btn" id="dtRun">Detect in file</button><button class="btn ghost" id="dtLast">Latest downlinked image</button></div>
+    <div class="out" id="dtOut"></div><div id="dtRes" class="res" style="margin-top:12px"></div></div></div></div>
+</section>
+
+<!-- ================================================================ TASK 12 -->
+<section id="v-t12">
+  <div class="req"><h2>Task 12 — MLX90640 thermal anomaly detection <span class="lvl">INTERMEDIATE</span></h2>
+    <ul><li>32×24 frames: calibrate, local background, anomalous hot regions, classify warm/dry vs burning; output anomaly map, location, size, score, latency.</li></ul></div>
+  <div class="card" style="margin-bottom:16px"><div class="ch"><h2>Downlinked from the CubeSat — analysed on arrival</h2>
+    <span class="hint"><button class="btn" data-cap="CAPTURE_THERMAL">Capture thermal frame now</button></span></div>
+    <div class="cb aifeed"><div id="ai-thermal-main"><div class="empty">No product downlinked yet — press Capture thermal frame now, or schedule imaging (Task 3).</div></div>
+      <div><div class="note" style="margin-bottom:6px">History</div><div class="aihist" id="ai-thermal-hist"></div></div></div></div>
+  <div class="g"><div class="card s12"><div class="ch"><h2>Test with your own frame</h2></div><div class="cb">
+    <div class="bench"><label class="drop">Thermal frame (.npy or 24×32 .csv) <input type="file" id="thFile" accept=".npy,.csv"></label>
+      <button class="btn" id="thRun">Analyse file</button><button class="btn ghost" id="thDemo">Demo rice-field frame</button></div>
+    <div class="out" id="thOut"></div><div id="thRes" class="res" style="margin-top:12px"></div></div></div></div>
+</section>
+
+<!-- ================================================================ TASK 13 -->
+<section id="v-t13">
+  <div class="req"><h2>Task 13 — RGB + thermal sensor fusion <span class="lvl">ADVANCED</span></h2>
+    <ul><li>Synchronise and align RGB and thermal, combine features, classify normal / dry-warm / burned / actively burning.</li>
+      <li>Compare RGB-only, thermal-only and fused performance on the same areas.</li></ul></div>
+  <div class="card" style="margin-bottom:16px"><div class="ch"><h2>Downlinked from the CubeSat — analysed on arrival</h2>
+    <span class="hint"><button class="btn" data-cap="CAPTURE_FUSION">Capture RGB + thermal pair now</button></span></div>
+    <div class="cb aifeed"><div id="ai-fusion-main"><div class="empty">No product downlinked yet — press Capture RGB + thermal pair now, or schedule imaging (Task 3).</div></div>
+      <div><div class="note" style="margin-bottom:6px">History</div><div class="aihist" id="ai-fusion-hist"></div></div></div></div>
+  <div class="g"><div class="card s12"><div class="ch"><h2>Test on a demo capture</h2></div><div class="cb">
+    <div class="bench"><button class="btn" id="fuDemo">Run on a demo capture</button>
+      <span class="note">On the spacecraft: Telecommand ▸ Payload chain ▸ CAPTURE_FUSION saves a synchronised pair and classifies it onboard.</span></div>
+    <div class="out" id="fuOut"></div><div id="fuRes" class="res" style="margin-top:12px"></div></div></div></div>
+</section>
+
+<!-- ================================================================ LOG -->
+<section id="v-log">
+  <div class="g">
+    <div class="card s6"><div class="ch"><h2>Onboard events</h2><span class="hint">PUS service 5</span></div><div class="cb"><div class="timeline" style="max-height:calc(100vh - 230px)" id="lgEvents"></div></div></div>
+    <div class="card s6"><div class="ch"><h2>Ground station log</h2></div><div class="cb"><div class="timeline mono" style="max-height:calc(100vh - 230px);font-size:11.5px" id="lgCon"></div></div></div>
+  </div>
+</section>
+</main>
+</div>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const f = (v, d = 2) => v == null || Number.isNaN(+v) ? "—" : (+v).toFixed(d);
+const pktTime = t => new Date((t || Date.now() / 1000) * 1000 + 5 * 3600e3).toISOString().slice(11, 19);
+let T = {};
+const S = {};                    // series name -> [[t, v]]
+const push = (n, v) => { if (v == null || Number.isNaN(+v)) return; const s = S[n] || (S[n] = []); s.push([Date.now() / 1000, +v]); if (s.length > 1800) s.shift(); };
+
+// ------------------------------------------------------------------ navigation
+const TITLES = {mission: ["Spacecraft", "Mission"], adcs: ["Spacecraft", "ADCS & sensors"], power: ["Spacecraft", "Power & thermal"],
+  link: ["Spacecraft", "Link & GPS"], t3: ["Task 3", "Payload chain"], t4: ["Task 4", "CLTU generator"], t5: ["Task 5", "Housekeeping telemetry"], t6: ["Task 6", "CORTEX ground station"], t7: ["Task 7", "Body-to-NED frame transformation"],
+  t810: ["Tasks 8 · 9 · 10", "Attitude experiments"], t11: ["Task 11", "Object detection"], t12: ["Task 12", "Thermal anomaly"],
+  t13: ["Task 13", "RGB + thermal fusion"], log: ["Ground", "Events & log"]};
+function show(v){
+  if (!TITLES[v]) v = "mission";
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.v === v));
+  document.querySelectorAll("section").forEach(s => s.classList.toggle("on", s.id === "v-" + v));
+  $("crumb").textContent = TITLES[v][0]; $("title").textContent = TITLES[v][1];
+  const fr = document.querySelector("#v-" + v + " iframe[data-src]"); if (fr && !fr.src) fr.src = fr.dataset.src;
+  if (v === "t6") probeCortex();
+  if (v === "t7") t7Status();
+  if (v === "t4") renderC4();
+  if (v === "t810") adStatus();
+  if (["t11", "t12", "t13"].includes(v)){ const tk = document.querySelector(`nav button[data-v="${v}"] .tk`); tk.textContent = tk.dataset.l || tk.textContent; tk.style.color = ""; }
+  $("tcMenu").classList.remove("open");
+  if (v === "log"){ unseen = 0; $("evCnt").hidden = true; }
+  if (location.hash.slice(1) !== v) history.replaceState(null, "", "#" + v);
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.v));
+const cur = () => (document.querySelector("section.on") || {}).id?.slice(2);
+
+// ------------------------------------------------------------------ telecommand dropdown
+const TC = {
+  "Spacecraft": [
+    ["PING", "Connectivity test — echoed in the ACK", [["echo id", "42"]]],
+    ["TIME_SYNC", "Set the OBC clock to ground UTC (filled in automatically)", []],
+    ["SET_MODE", "Operating mode", [["mode", ["0 NOMINAL", "1 SAFE", "2 SURVIVAL"]]]],
+    ["SELF_TEST", "Re-probe every I2C sensor", []],
+    ["REQUEST_HK", "Immediate transceiver housekeeping (0x500)", []],
+    ["REQUEST_TM", "One-shot telemetry of an APID", [["apid (hex)", "100"]]],
+    ["SET_TM_RATE", "Downlink period of one APID", [["apid (hex)", "200"], ["period ms", "1000"]]],
+    ["ENABLE_TM", "Enable/disable periodic APID", [["apid (hex)", "210"], ["state", ["1 on", "0 off"]]]],
+    ["SET_BATT_THRESH", "SAFE / SURVIVAL trip points (mV)", [["safe mV", "13600"], ["survival mV", "12800"]]],
+    ["GPS_POWER", "GPS supply (Vext)", [["state", ["1 on", "0 off"]]]],
+    ["TX_ENABLE", "Transmitter inhibit (RX stays on)", [["state", ["1 enable", "0 inhibit"]]]],
+    ["REBOOT_OBC", "Reset the on-board computer", []]],
+  "Payload chain (T3)": [
+    ["SCHEDULE_IMAGING", "Time-tagged capture with ADCS snapshot", [["delay s", "15"], ["product", ["0 still image", "1 live video"]], ["video s", "15"]]],
+    ["CHANNEL_POLICY", "Channel hand-over policy", [["policy", ["0 exclusive", "1 shared (bonus)"]]]],
+    ["CAPTURE_OPTICAL", "Immediate optical capture", []],
+    ["CAPTURE_THERMAL", "MLX90640 frame + anomaly analysis (T12)", []],
+    ["CAPTURE_FUSION", "Synchronised RGB + thermal pair, fused onboard (T13)", []],
+    ["PI_POWER", "Raspberry Pi 5 power", [["state", ["1 on", "0 off"]]]]],
+  "HK service (T5)": [
+    ["HK_REPORT", "Downlink structure reports (3,9) — shows which parameters are in each group", [["group", ["255 all groups", "1", "2", "3", "4", "5"]]]],
+    ["HK_PARAMS", "Rate of chosen parameters (3,128) — easier: pick them by name on the Task 5 page. Default = gyro X/Y/Z", [["rate", ["10000 10 Hz", "5000 5 Hz", "4000 4 Hz", "2000 2 Hz", "1000 1 Hz", "500 0.5 Hz", "200 0.2 Hz", "100 0.1 Hz"]], ["action", ["1 collect", "0 stop"]], ["param ids", "0x0205,0x0206,0x0207"]]],
+    ["HK_SUBSYS", "Rate of every parameter of one subsystem", [["subsystem", ["1 EPS", "2 ADCS", "3 OBC", "4 COMM", "5 PAYLOAD"]], ["rate", ["1000 1 Hz", "200 0.2 Hz", "2000 2 Hz", "4000 4 Hz"]], ["action", ["1 collect", "0 stop"]]]],
+    ["HK_RATE", "Collection rate of a group (3,31)", [["group", ["1 ADCS fast (quaternion)", "2 core (battery, mode, temps)", "3 slow (solar, counters, payload)", "4 created by HK_PARAMS", "5 created by HK_PARAMS"]], ["rate", ["4000 4 Hz", "2000 2 Hz", "1000 1 Hz", "200 0.2 Hz"]]]],
+    ["HK_ENABLE", "Enable a group (3,5)", [["group", ["1 ADCS fast (quaternion)", "2 core (battery, mode, temps)", "3 slow (solar, counters, payload)", "4 created by HK_PARAMS", "5 created by HK_PARAMS"]]]],
+    ["HK_DISABLE", "Disable a group (3,6)", [["group", ["1 ADCS fast (quaternion)", "2 core (battery, mode, temps)", "3 slow (solar, counters, payload)", "4 created by HK_PARAMS", "5 created by HK_PARAMS"]]]],
+    ["HK_ONESHOT", "One-shot report (3,27)", [["group", ["1 ADCS fast (quaternion)", "2 core (battery, mode, temps)", "3 slow (solar, counters, payload)", "4 created by HK_PARAMS", "5 created by HK_PARAMS"]]]],
+    ["HK_GATE", "Simulate downstream outage (buffering test)", [["available", ["0 down", "1 up"]]]],
+    ["HK_DEFAULTS", "Restore default configuration", []]],
+  "ADCS experiments (T8-10)": [
+    ["ADCS_LOG", "High-rate BNO055 log", [["rate Hz", ["100", "50", "200"]], ["duration s", "300"], ["flags", ["1 SD", "2 console", "3 both"]]]]],
+};
+function fillGroups(){ $("tcGroup").innerHTML = Object.keys(TC).map(g => `<option>${esc(g)}</option>`).join(""); fillCmds(); }
+function fillCmds(){ $("tcCmd").innerHTML = TC[$("tcGroup").value].map(c => `<option>${c[0]}</option>`).join(""); fillArgs(); }
+function curDef(){ return TC[$("tcGroup").value].find(c => c[0] === $("tcCmd").value); }
+function fillArgs(){
+  const d = curDef(); $("tcDesc").textContent = d[1];
+  $("tcArgs").innerHTML = d[2].map(([n, v], i) => Array.isArray(v)
+    ? `<label class="f">${esc(n)}<select data-i="${i}">${v.map(o => `<option value="${o.split(" ")[0]}">${esc(o)}</option>`).join("")}</select></label>`
+    : `<label class="f">${esc(n)}<input data-i="${i}" value="${esc(v)}"></label>`).join("");
+  $("tcArgs").querySelectorAll("input,select").forEach(e => e.oninput = prev); prev();
+}
+function tcLine(){ const a = [...$("tcArgs").querySelectorAll("input,select")].map(e => e.value.trim()).filter(Boolean); return ["TC", $("tcCmd").value, ...a].join(" "); }
+function prev(){ $("tcPrev").textContent = tcLine(); }
+$("tcGroup").onchange = fillCmds; $("tcCmd").onchange = fillArgs;
+async function sendTc(line){
+  const r = await fetch("/api/command", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({command: line})});
+  return r.json();
+}
+$("tcSend").onclick = async () => {
+  const d = curDef();
+  if (d[0] === "REBOOT_OBC" && !confirm("Reboot the on-board computer?")) return;
+  const j = await sendTc(tcLine());
+  $("tcOut").innerHTML = j.status === "SENT" ? `<span class="v-ok">sent</span>` : `<span class="v-crit">${esc(j.status)}${j.msg ? " — " + esc(j.msg) : ""}</span>`;
+};
+$("tcBtn").onclick = e => { e.stopPropagation(); const o = $("tcMenu").classList.toggle("open"); $("tcBtn").setAttribute("aria-expanded", o); };
+$("tcClose").onclick = () => $("tcMenu").classList.remove("open");
+document.addEventListener("click", e => { if (!$("tcMenu").contains(e.target) && e.target !== $("tcBtn")) $("tcMenu").classList.remove("open"); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("tcMenu").classList.remove("open"); });
+function verdict(c){
+  const v = (x, lab) => x === true ? `<span class="vchip ok">${lab}</span>` : x === false ? `<span class="vchip bad">${lab} ✗</span>` : `<span class="vchip wait">${lab}…</span>`;
+  return v(c.accepted, "ACC") + " " + (c.accepted === false ? "" : v(c.executed, "EXE"));
+}
+
+// ------------------------------------------------------------------ plots (light)
+const PAL = ["#2f6fd6", "#1f9d55", "#d64545", "#c9a227", "#7a4fd1"];
+function sizeCv(cv){
+  const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = +cv.getAttribute("height");
+  if (cv.width !== Math.round(w * dpr)){ cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.height = h + "px"; }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); return [g, w, h];
+}
+function plot(id, names, labels, legendId, win = 300){
+  const cv = $(id); if (!cv || cv.offsetParent === null) return;
+  const [g, w, h] = sizeCv(cv); g.clearRect(0, 0, w, h);
+  const now = Date.now() / 1000, t0 = now - win, L = 46, R = 6, Tp = 6, B = 18, pw = w - L - R, ph = h - Tp - B;
+  const data = names.map(n => (S[n] || []).filter(v => v[0] >= t0));
+  let lo = Infinity, hi = -Infinity; data.forEach(s => s.forEach(v => { lo = Math.min(lo, v[1]); hi = Math.max(hi, v[1]); }));
+  g.font = "10px " + css("--mono"); g.fillStyle = css("--ink-3");
+  if (!isFinite(lo)){ g.fillText("waiting for telemetry…", L + 8, Tp + ph / 2); if (legendId) $(legendId).innerHTML = ""; return; }
+  if (hi - lo < 1e-6){ hi += 1; lo -= 1; } const p = (hi - lo) * .1; lo -= p; hi += p;
+  const X = t => L + (t - t0) / win * pw, Y = v => Tp + (1 - (v - lo) / (hi - lo)) * ph;
+  g.strokeStyle = "#e3eaf2"; g.lineWidth = 1;
+  for (let i = 0; i <= 4; i++){ const v = lo + (hi - lo) * i / 4; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(L + pw, Y(v)); g.stroke(); g.textAlign = "right"; g.fillText(v.toFixed(Math.abs(hi - lo) < 5 ? 2 : 0), L - 4, Y(v) + 3); }
+  g.textAlign = "center"; for (let i = 0; i <= 3; i++){ const t = t0 + win * i / 3; g.fillText(pktTime(t), X(t), h - 4); }
+  data.forEach((s, i) => { g.strokeStyle = PAL[i]; g.lineWidth = 1.8; g.beginPath(); s.forEach((v, k) => k ? g.lineTo(X(v[0]), Y(v[1])) : g.moveTo(X(v[0]), Y(v[1]))); g.stroke(); });
+  if (legendId) $(legendId).innerHTML = names.map((n, i) => { const s = data[i]; return `<span><i style="background:${PAL[i]}"></i>${labels[i]} <b>${s.length ? f(s[s.length - 1][1], 2) : "—"}</b></span>`; }).join("");
+}
+
+// ------------------------------------------------------------------ 3D attitude (light scene)
+function qmul(a, b){ return [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3], a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2], a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1], a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]]; }
+function qrot(q, v){ const r = qmul(qmul(q, [0, ...v]), [q[0], -q[1], -q[2], -q[3]]); return [r[1], r[2], r[3]]; }
+function slerp(a, b, t){ let d = a.reduce((s, x, i) => s + x * b[i], 0); if (d < 0){ b = b.map(x => -x); d = -d; }
+  if (d > .9995){ const r = a.map((x, i) => x + t * (b[i] - x)), n = Math.hypot(...r); return r.map(x => x / n); }
+  const th = Math.acos(d), s = Math.sin(th); return a.map((x, i) => (Math.sin((1 - t) * th) * x + Math.sin(t * th) * b[i]) / s); }
+let qShow = [1, 0, 0, 0], qFrom = [1, 0, 0, 0], qTo = [1, 0, 0, 0], qT0 = 0;
+const cam = {yaw: -0.8, pitch: 0.45, dist: 9}, cam7 = {yaw: -0.8, pitch: 0.45, dist: 9};
+const BODY = []; for (const x of [-.5, .5]) for (const y of [-.5, .5]) for (const z of [-1.7, 1.7]) BODY.push([x, y, z]);
+const FACES = [[0, 1, 3, 2, "x"], [4, 6, 7, 5, "x"], [0, 4, 5, 1, "y"], [2, 3, 7, 6, "y"], [0, 2, 6, 4, "-z"], [1, 5, 7, 3, "+z"]];
+function drawAtt(){
+  qShow = slerp(qFrom, qTo, Math.min(1, (performance.now() - qT0) / 600));
+  drawBody("att", qShow, cam, !!T.nav, false);
+}
+function drawBody(id, qShow, cam, hasData, ned){
+  const cv = $(id); if (!cv || cv.offsetParent === null) return;
+  const [g, w, h] = sizeCv(cv);
+  const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, "#f7fbff"); grd.addColorStop(1, "#e2ecf6"); g.fillStyle = grd; g.fillRect(0, 0, w, h);
+  const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), S0 = Math.min(w, h) * .13 * 9 / cam.dist;
+  const P = p => { const x1 = cy * p[0] - sy * p[1], y1 = sy * p[0] + cy * p[1], yv = cp * y1 + sp * p[2], zv = -sp * y1 + cp * p[2], k = cam.dist / (cam.dist + yv); return [w / 2 + x1 * S0 * k, h / 2 - zv * S0 * k, yv]; };
+  for (let i = -5; i <= 5; i++){ g.strokeStyle = i ? "#c9d7e6" : "#8fb0d3"; g.lineWidth = 1;
+    let a = P([i, -5, -3.4]), b = P([i, 5, -3.4]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke();
+    a = P([-5, i, -3.4]); b = P([5, i, -3.4]); g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+  const R = v => qrot(qShow, v), light = [.4, -.5, .8];
+  const polys = FACES.map(fc => { const pts = fc.slice(0, 4).map(i => R(BODY[i]));
+    const u = pts[1].map((x, i) => x - pts[0][i]), v = pts[2].map((x, i) => x - pts[0][i]);
+    const n = [u[1]*v[2]-u[2]*v[1], u[2]*v[0]-u[0]*v[2], u[0]*v[1]-u[1]*v[0]], nl = Math.hypot(...n) || 1;
+    const sh = .55 + .45 * Math.abs((n[0]*light[0] + n[1]*light[1] + n[2]*light[2]) / nl);
+    const base = fc[4] === "+z" ? [201, 162, 39] : fc[4] === "-z" ? [150, 160, 172] : [0, 85, 142];
+    return {pts, col: base.map(c => Math.round(c * sh + (1 - sh) * 30)), cells: fc[4] === "x" || fc[4] === "y"}; });
+  [1, -1].forEach(s => polys.push({pts: [[0, s * .55, -1.5], [0, s * .55, 1.5], [0, s * 2.8, 1.5], [0, s * 2.8, -1.5]].map(R), col: [22, 62, 120], cells: true, wing: true}));
+  polys.forEach(p => { p.pp = p.pts.map(P); p.d = p.pp.reduce((a, q) => a + q[2], 0) / 4; });
+  polys.sort((a, b) => b.d - a.d).forEach(p => {
+    g.beginPath(); p.pp.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath();
+    g.fillStyle = `rgb(${p.col})`; g.fill(); g.strokeStyle = "#0b2540"; g.lineWidth = 1; g.stroke();
+    if (p.cells){ g.strokeStyle = "rgba(255,255,255,.28)"; const [a, b, c, d] = p.pp, n = p.wing ? 6 : 4;
+      for (let i = 1; i < n; i++){ const t = i / n; g.beginPath(); g.moveTo(a[0] + (b[0]-a[0]) * t, a[1] + (b[1]-a[1]) * t); g.lineTo(d[0] + (c[0]-d[0]) * t, d[1] + (c[1]-d[1]) * t); g.stroke(); } }
+  });
+  const o = P(R([0, 0, 0]));
+  [["+X", [2.4, 0, 0], css("--x")], ["+Y", [0, 3.4, 0], css("--y")], ["+Z", [0, 0, 3.2], css("--z")]].forEach(([l, v, c]) => {
+    const t = P(R(v)), lb = P(R(v.map(x => x * 1.14)));
+    g.strokeStyle = c; g.lineWidth = 2.4; g.beginPath(); g.moveTo(o[0], o[1]); g.lineTo(t[0], t[1]); g.stroke();
+    g.font = "700 12px " + css("--mono"); g.textAlign = "center"; g.fillStyle = c; g.fillText(l, lb[0], lb[1]); });
+  if (ned){   // NED reference triad at the corner: N, E, D (D points down = -Z of the screen frame)
+    const c0 = [-4, -4, -2.6], Pc = P(c0);
+    [["N", [1.4, 0, 0], "#7a4fd1"], ["E", [0, -1.4, 0], "#7a4fd1"], ["D", [0, 0, -1.4], "#7a4fd1"]].forEach(([l, v, c]) => {
+      const e = P(c0.map((x, i) => x + v[i])); g.strokeStyle = c; g.lineWidth = 1.6; g.setLineDash([4, 3]);
+      g.beginPath(); g.moveTo(Pc[0], Pc[1]); g.lineTo(e[0], e[1]); g.stroke(); g.setLineDash([]);
+      g.fillStyle = c; g.font = "700 11px " + css("--mono"); g.fillText(l, e[0], e[1] - 3); });
+  }
+  if (!hasData){ g.fillStyle = css("--warn"); g.font = "700 12px " + css("--mono"); g.textAlign = "center"; g.fillText("NO ATTITUDE DATA — body shown at identity", w / 2, 18); }
+}
+[["att", cam], ["att7", cam7]].forEach(([id, cam]) => { const cv = $(id); let d = null;
+  cv.addEventListener("mousedown", e => d = [e.clientX, e.clientY, cam.yaw, cam.pitch]);
+  addEventListener("mouseup", () => d = null);
+  addEventListener("mousemove", e => { if (d){ cam.yaw = d[2] + (e.clientX - d[0]) * .008; cam.pitch = Math.max(-1.3, Math.min(1.3, d[3] + (e.clientY - d[1]) * .008)); } });
+  cv.addEventListener("wheel", e => { e.preventDefault(); cam.dist = Math.max(5, Math.min(18, cam.dist * (e.deltaY > 0 ? 1.1 : .9))); }, {passive: false}); });
+function q2e(q){ const [w, x, y, z] = q; return [Math.atan2(2*(w*x+y*z), 1-2*(x*x+y*y)), Math.asin(Math.max(-1, Math.min(1, 2*(w*y-z*x)))), Math.atan2(2*(w*z+x*y), 1-2*(y*y+z*z))].map(a => a * 180 / Math.PI); }
+
+// ------------------------------------------------------------------ map
+const COAST = [[[-168,65],[-160,71],[-140,70],[-125,70],[-95,74],[-80,73],[-60,66],[-56,52],[-66,45],[-70,42],[-75,35],[-81,25],[-97,26],[-105,22],[-115,30],[-125,40],[-125,49],[-135,58],[-150,60],[-168,65]],
+ [[-82,9],[-77,8],[-72,11],[-62,10],[-50,0],[-38,-5],[-35,-8],[-40,-20],[-48,-25],[-58,-35],[-62,-40],[-68,-55],[-75,-50],[-73,-40],[-71,-30],[-70,-18],[-77,-5],[-79,2],[-82,9]],
+ [[-10,36],[0,38],[10,37],[20,40],[28,41],[35,36],[35,31],[32,31],[25,32],[15,32],[10,34],[0,35],[-6,36],[-10,36]],
+ [[-10,43],[0,49],[5,53],[10,55],[20,55],[30,60],[30,70],[20,70],[10,64],[5,58],[0,51],[-5,48],[-10,43]],
+ [[10,32],[20,32],[32,31],[35,15],[43,12],[51,12],[40,-5],[40,-15],[35,-25],[25,-34],[18,-34],[12,-18],[9,-1],[3,5],[-5,5],[-16,13],[-17,21],[-10,28],[0,31],[10,32]],
+ [[30,70],[60,72],[90,76],[120,74],[150,72],[170,70],[180,66],[160,60],[140,55],[135,45],[125,40],[120,32],[110,20],[100,10],[95,5],[80,8],[72,20],[68,25],[60,25],[50,28],[42,12],[43,12],[35,15],[32,31],[35,36],[28,41],[35,45],[45,45],[55,55],[45,62],[30,70]],
+ [[113,-22],[130,-12],[142,-11],[153,-25],[150,-38],[140,-38],[130,-32],[115,-34],[113,-22]],[[166,-46],[174,-41],[178,-38],[173,-35],[168,-44],[166,-46]]];
+const track = [];
+function drawMap(id, zoom){
+  const cv = $(id); if (!cv || cv.offsetParent === null) return;
+  const [g, w, h] = sizeCv(cv);
+  const gps = T.gps && T.gps.fix ? T.gps : null;
+  let lo0 = -180, lo1 = 180, la0 = -90, la1 = 90;
+  if (zoom){ const c = gps || {lat: 33.6425, lon: 72.9904}, span = 2.5; lo0 = c.lon - span * w / h; lo1 = c.lon + span * w / h; la0 = c.lat - span; la1 = c.lat + span; }
+  else { const asp = w / h; if (asp > 2){ const ext = 180 * asp / 2; lo0 = -ext; lo1 = ext; } else { const ext = 90 * 2 / asp; la0 = -ext; la1 = ext; } }
+  const X = lo => (lo - lo0) / (lo1 - lo0) * w, Y = la => (la1 - la) / (la1 - la0) * h;
+  g.fillStyle = "#dceaf6"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#f7f3e8"; g.strokeStyle = "#b9c8d6"; g.lineWidth = 1;
+  COAST.forEach(r => { g.beginPath(); r.forEach((p, i) => i ? g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1]))); g.closePath(); g.fill(); g.stroke(); });
+  g.strokeStyle = "#c4d4e3"; const st = zoom ? 1 : 30;
+  for (let lo = Math.ceil(lo0 / st) * st; lo <= lo1; lo += st){ g.beginPath(); g.moveTo(X(lo), 0); g.lineTo(X(lo), h); g.stroke(); }
+  for (let la = Math.ceil(la0 / st) * st; la <= la1; la += st){ g.beginPath(); g.moveTo(0, Y(la)); g.lineTo(w, Y(la)); g.stroke(); }
+  g.fillStyle = css("--nust"); g.fillRect(X(72.9904) - 4, Y(33.6425) - 4, 8, 8); g.font = "11px " + css("--sans"); g.textAlign = "left"; g.fillText("NUST GS", X(72.9904) + 7, Y(33.6425) - 6);
+  if (track.length > 1){ g.strokeStyle = css("--nust-l"); g.lineWidth = 2; g.beginPath(); track.forEach((p, i) => i ? g.lineTo(X(p[1]), Y(p[0])) : g.moveTo(X(p[1]), Y(p[0]))); g.stroke(); }
+  if (gps){ g.fillStyle = css("--crit"); g.beginPath(); g.arc(X(gps.lon), Y(gps.lat), 5, 0, 7); g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2; g.stroke(); }
+  else { g.fillStyle = css("--ink-3"); g.font = "12px " + css("--sans"); g.fillText("no GPS fix", 10, 18); }
+}
+
+// ------------------------------------------------------------------ renderers
+function chipMode(){
+  const m = T.mode && T.mode.name; const c = !m ? "" : m === "NOMINAL" ? "v-ok" : m === "SAFE" ? "v-warn" : "v-crit";
+  $("mode").innerHTML = `<span class="${c}">${esc(m || "—")}</span>`;
+}
+function sensorCard(name, sub, ok, rows, extra = ""){
+  const head = `<div class="axes"><span></span><span class="h">X</span><span class="h">Y</span><span class="h">Z</span>`;
+  const body = rows.map(([l, v, d]) => `<span class="l">${l}</span>` + (v ? v.map(x => `<span class="n">${f(x, d)}</span>`).join("") : `<span class="n">—</span><span class="n">—</span><span class="n">—</span>`)).join("");
+  return `<div class="sensor"><h4>${name}<span class="pill ${ok ? "ok" : ""}">${ok ? "ONLINE" : "OFFLINE"}</span></h4><div class="sub">${sub}</div>${rows.length ? head + body + "</div>" : ""}${extra}</div>`;
+}
+// OBC bench link (test build): no BNO055 on the bench board, so its MPU6050 stands in, labelled as such.
+const benchImu = rs => T.bench_link && rs && !rs.bno055 && rs.mpu9250 && /6050/.test(rs.mpu9250.chip || "") ? rs.mpu9250 : null;
+function imu6500(rs){
+  // The HW-123 / MPU6050 is not part of this build: only an IMU slot identifying as an MPU6500 is shown.
+  for (const k of ["imu2", "mpu9250"]){ const s = rs && rs[k]; if (s && /6500/.test(s.chip || "")) return s; }
+  return null;
+}
+function srcLabels(rs){
+  const b = !rs.bno055 && benchImu(rs);
+  $("rateSrc").textContent = (b ? "MPU6050 (bench)" : "BNO055") + " gyro · °/s";
+  $("accSrc").textContent = (b ? "MPU6050 (bench)" : "BNO055") + " · mg";
+}
+function renderSensors(){
+  srcLabels(T.raw_sensors || {});
+  const rs = T.raw_sensors || {}, bno = rs.bno055, mpu = imu6500(rs), mg = rs.mag, bmp = rs.bmp180, sun = T.sun || {};
+  const bi = benchImu(rs);
+  $("sens").innerHTML = (bi ? sensorCard("MPU6050 — bench board", "OBC bench link only · I2C 0x68 · not on the satellite", true,
+      [["acc mg", bi.accel_mg, 0], ["gyro °/s", bi.gyro_dps, 2]]) : "") +
+    sensorCard(rs.bno_count > 1 ? `BNO055 ×${rs.bno_count}` : "BNO055", rs.bno_count > 1 ? "9-DoF fusion · 0x28 + 0x29 averaged" : "9-DoF fusion · I2C 0x28 / 0x29", !!bno, [["acc mg", bno && bno.accel_mg, 0], ["gyro °/s", bno && bno.gyro_dps, 2], ["mag µT", bno && bno.mag_uT, 1]]) +
+    sensorCard("MPU6500", "6-axis IMU · I2C 0x69", !!mpu, [["acc mg", mpu && mpu.accel_mg, 0], ["gyro °/s", mpu && mpu.gyro_dps, 2]]) +
+    sensorCard(mg ? mg.chip : "Magnetometer", "3-axis field · µT", !!mg, [["field", mg && mg.mag_uT, 1]],
+      mg ? `<div class="note" style="margin-top:6px">|B| = ${f(Math.hypot(...mg.mag_uT), 1)} µT</div>` : "") +
+    sensorCard("BMP180", "barometer · I2C 0x77", !!bmp, [], `<div class="kv" style="margin-top:4px"><span class="k">Pressure</span><span class="v">${bmp ? f(bmp.pressure_hpa, 1) + " hPa" : "—"}</span>
+      <span class="k">Temperature</span><span class="v">${bmp ? f(bmp.temp_c, 1) + " °C" : "—"}</span></div>`) +
+    sensorCard("Sun sensor", "ADS1115 · 4 photodiodes", !!sun.present, [], `<div class="kv" style="margin-top:4px">
+      <span class="k">Azimuth / elevation</span><span class="v">${sun.valid ? f(sun.azimuth, 1) + "° / " + f(sun.elevation, 1) + "°" : sun.eclipse ? "eclipse" : "—"}</span>
+      <span class="k">Diodes mV</span><span class="v">${sun.ch_mv ? sun.ch_mv.join(" ") : "—"}</span></div>`);
+}
+function render(){
+  $("frames").textContent = T.packet_count ?? 0; $("crc").textContent = T.crc_errors ?? 0; $("met").textContent = (T.met || "—").replace(/^\+/, "T+");
+  $("port").textContent = T.port_connected ? T.port_name : "not connected";
+  const age = T.last_packet_time ? Date.now() / 1000 - T.last_packet_time : 1e9;
+  const live = age < 6; $("linkDot").className = "dot " + (live ? "ok" : T.port_connected ? "warn" : "");
+  $("link").textContent = live ? "NOMINAL" : T.port_connected ? "NO TM" : "IDLE";
+  $("sctime").textContent = T.eps ? (T.eps.time_valid ? "UTC synced" : "uptime — send TIME_SYNC") : "—";
+  chipMode();
+  $("benchChip").hidden = !T.bench_link;
+  const e = T.eps || {}, ob = T.obc_hk || {}, hk = T.hk || {};
+  $("mBatt").innerHTML = `${f(e.bat_v, 2)}<small>V</small>`;
+  $("mBattSub").textContent = e.bat_i != null ? `battery · ${e.bat_i > 0 ? "charging" : "discharging"} ${Math.abs(e.bat_i)} mA` : "battery";
+  const sensorsOk = e.sensors ? ["bno055", "bmp180", "mag"].filter(k => e.sensors[k]).length + "/3" : "—";
+  $("mHealth").innerHTML = [["Mode", T.mode ? T.mode.name : "—"], ["OBC temperature", e.obc_temp != null ? f(e.obc_temp, 1) + " °C" : "—"],
+    ["Clock", e.time_valid ? "UTC" : e.status != null ? "not synced" : "—"], ["Core sensors", sensorsOk],
+    ["SD archive", ob.mounted ? `file #${ob.file_index}` : ob.mounted === false ? "not mounted" : "—"],
+    ["ESP-NOW RSSI", hk.cs_rssi != null ? hk.cs_rssi + " dBm" : "—"], ["OBC uptime", ob.uptime_s != null ? (ob.uptime_s / 3600).toFixed(2) + " h" : "—"]]
+    .map(([k, v]) => `<span class="k">${k}</span><span class="v">${esc(v)}</span>`).join("");
+  const cv = $("battGauge"); if (cv.offsetParent){ const [g, w] = sizeCv(cv); const lo = 11, hi = 16.8, X = v => (v - lo) / (hi - lo) * w;
+    g.clearRect(0, 0, w, 16); g.fillStyle = "#fbe6e6"; g.fillRect(0, 4, X(12.8), 8); g.fillStyle = "#fff3dc"; g.fillRect(X(12.8), 4, X(13.6) - X(12.8), 8); g.fillStyle = "#e3f4ea"; g.fillRect(X(13.6), 4, w - X(13.6), 8);
+    if (e.bat_v != null){ g.fillStyle = css("--nust"); g.fillRect(Math.max(0, Math.min(w - 3, X(e.bat_v))) - 1, 0, 3, 16); } }
+  if (T.nav){ const q = [T.nav.qw, T.nav.qx, T.nav.qy, T.nav.qz], n = Math.hypot(...q);
+    if (n > 1e-6 && q.map(x => x / n).join() !== qTo.join()){ qFrom = qShow; qTo = q.map(x => x / n); qT0 = performance.now(); }
+    const eu = q2e(qTo); $("eulTiles").innerHTML = [["Roll", eu[0]], ["Pitch", eu[1]], ["Yaw", eu[2]]].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${f(v, 1)}<small>°</small></div></div>`).join("")
+      + `<div class="tile"><div class="k">Quaternion w x y z</div><div class="v" style="font-size:12.5px">${q.map(x => f(x, 3)).join(" ")}</div></div>`; }
+  else $("eulTiles").innerHTML = `<div class="tile"><div class="k">Attitude</div><div class="v v-stale">no data</div></div>`;
+  const gp = T.gps || {};
+  $("gpsHint").textContent = gp.fix ? `${gp.sats} sats · fix` : "NEO-6M · no fix";
+  $("mPos").innerHTML = [["Latitude", gp.fix ? f(gp.lat, 5) + "°" : "—"], ["Longitude", gp.fix ? f(gp.lon, 5) + "°" : "—"], ["Altitude", gp.fix ? f(gp.alt, 0) + " m" : "—"], ["Speed", gp.fix ? f(gp.spd, 1) + " m/s" : "—"]]
+    .map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join("");
+  if (gp.fix){ const l = track[track.length - 1]; if (!l || l[0] !== gp.lat || l[1] !== gp.lon) track.push([gp.lat, gp.lon]); if (track.length > 3000) track.shift(); }
+  const evs = T.events || [];
+  const evHtml = evs.length ? evs.map(v => `<div class="ev"><span class="t">${esc((v.utc || "").slice(11, 19))}</span>
+    <span class="pill ${v.severity === "HIGH" ? "crit" : v.severity === "MEDIUM" || v.severity === "LOW" ? "warn" : "ok"}">${esc(v.severity)}</span>
+    <span><b>${esc(v.label || v.name)}</b> <span style="color:var(--ink-3)">${esc(v.detail || "")}</span></span></div>`).join("") : `<div class="empty">No onboard events yet</div>`;
+  $("mEvents").innerHTML = evHtml; $("lgEvents").innerHTML = evHtml;
+  $("alEv").innerHTML = evs.filter(v => v.id === 0x70 || v.id === 0x71).map(v => `<div class="ev"><span class="t">${esc((v.utc || "").slice(11, 19))}</span><span class="pill ok">ADCS</span><span>${esc(v.label)} — ${esc(v.detail)}</span></div>`).join("")
+    || `<div class="note">No logger events yet.</div>`;
+  const cl = T.command_log || [];
+  $("mCmds").innerHTML = cl.length ? cl.map(c => `<div class="ev" style="grid-template-columns:70px 1fr auto"><span class="t">${esc((c.utc || "").slice(11, 19))}</span><span class="mono">${esc(c.cmd)}</span><span>${verdict(c)}</span></div>`).join("") : `<div class="empty">No telecommands sent</div>`;
+  $("tcHist").innerHTML = cl.slice(0, 8).map(c => `<div><span style="color:var(--ink-3)">${esc((c.utc || "").slice(11, 19))}</span><span style="flex:1">${esc(c.cmd.replace(/^TC /, ""))}</span>${verdict(c)}</div>`).join("");
+  $("pTiles").innerHTML = [["Voltage", f(e.bat_v, 2), "V"], ["Current", e.bat_i ?? "—", "mA"], ["OBC temp", f(e.obc_temp, 1), "°C"],
+    ["Solar total", e.sol ? e.sol.reduce((a, b) => a + b, 0) : "—", "mA"]].map(([k, v, u]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`).join("");
+  $("lTiles").innerHTML = [["RSSI", hk.cs_rssi ?? "—", "dBm"], ["Frames sent", hk.tx_cnt ?? "—", ""], ["TCs received", hk.rx_cnt ?? "—", ""],
+    ["GPS", hk.gps_st === 2 ? "FIX" : hk.gps_st === 1 ? "SEARCH" : "OFF", ""], ["OBC link", hk.obc_st ? "UP" : hk.obc_st === 0 ? "DOWN" : "—", ""]]
+    .map(([k, v, u]) => `<div class="tile"><div class="k">${k}</div><div class="v">${v}<small>${u}</small></div></div>`).join("");
+  $("lArch").innerHTML = [["Mounted", ob.mounted == null ? "—" : ob.mounted ? "yes" : "no"], ["Current file", ob.file_index ?? "—"], ["Packets written", ob.packets_written ?? "—"],
+    ["Write errors", ob.write_errors ?? "—"], ["Dropped (queue full)", ob.packets_dropped ?? "—"], ["Free", ob.free_mb != null ? ob.free_mb + " MB" : "—"]]
+    .map(([k, v]) => `<span class="k">${k}</span><span class="v">${v}</span>`).join("");
+  $("trkHint").textContent = gp.fix ? `${track.length} fixes · ${gp.sats} sats` : "no GPS fix";
+  renderSensors();
+}
+function capture(){
+  const e = T.eps || {}, rs = T.raw_sensors || {}, bno = rs.bno055 || benchImu(rs);
+  push("bat_v", e.bat_v); push("bat_i", e.bat_i != null ? e.bat_i / 1000 : null); push("obc_t", e.obc_temp);
+  push("bmp_t", rs.bmp180 && rs.bmp180.temp_c); push("rssi", T.hk && T.hk.cs_rssi);
+  if (bno){ ["x", "y", "z"].forEach((a, i) => { push("g" + a, bno.gyro_dps[i]); push("a" + a, bno.accel_mg[i]); }); }
+}
+function drawSolar(){
+  const cv = $("solar"); if (!cv || cv.offsetParent === null) return;
+  const [g, w, h] = sizeCv(cv); g.clearRect(0, 0, w, h);
+  const sol = (T.eps || {}).sol || [0, 0, 0, 0, 0, 0], M = Math.max(100, ...sol.map(Math.abs)), bw = w / 6;
+  sol.forEach((v, i) => { const bh = Math.abs(v) / M * (h - 34); g.fillStyle = i % 2 ? "#2f7fc0" : "#00558E";
+    g.fillRect(i * bw + 10, h - 18 - bh, bw - 20, bh); g.fillStyle = css("--ink-2"); g.font = "11px " + css("--mono"); g.textAlign = "center";
+    g.fillText(["+X", "-X", "+Y", "-Y", "+Z", "-Z"][i], i * bw + bw / 2, h - 4); g.fillText(v, i * bw + bw / 2, h - 22 - bh); });
+}
+
+// ------------------------------------------------------------------ task test bench
+async function runTask(task, file, outId, resId, renderFn){
+  $(outId).innerHTML = `<span class="spin"></span>running${task === "adcs" ? " Tasks 8, 9, 10 (about 40 s)" : ""}…`; $(resId).innerHTML = "";
+  const opt = {method: "POST"};
+  if (file){ opt.body = file; opt.headers = {"X-Filename": file.name}; }
+  let j; try { j = await (await fetch("/api/task/" + task, opt)).json(); } catch(e){ j = {ok: false, error: String(e)}; }
+  if (!j.ok){ $(outId).innerHTML = `<span class="v-crit">failed — ${esc(j.error)}</span>`; return; }
+  $(outId).innerHTML = `<span class="v-ok">done in ${j.seconds} s</span> · input <span class="mono">${esc(j.input)}</span>`;
+  $(resId).innerHTML = renderFn(j);
+}
+const metric = (k, v) => `<div class="metric"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+$("adDemo").onclick = () => runTask("adcs", null, "adOut", "adRes", renderAdcs);
+$("adRun").onclick = () => { const fl = $("adFile").files[0]; if (!fl){ $("adOut").textContent = "choose a CSV first"; return; } runTask("adcs", fl, "adOut", "adRes", renderAdcs); };
+function renderAdcs(j){
+  const a8 = j.task8.axes, a9 = j.task9.axes, a10 = j.task10.axes, ax = ["roll", "pitch", "yaw"];
+  const best = a => a10[a].sweep.find(r => r.q === a10[a].best_q) || a10[a].sweep[0];
+  return `${j.demo ? `<div class="note" style="margin-bottom:8px">Demo flight is synthetic with a known gyro bias of +0.40 / −0.25 / +0.60 °/s — the results should recover it.</div>` : ""}
+  <h3 style="margin:6px 0">Task 8 — dead-reckoning drift</h3>${ax.map(a => metric(a + " drift", f(a8[a].drift_deg_per_min, 1) + " °/min")).join("")}${metric("total error growth", f(j.task8.total_error_angle_rate_deg_per_min, 1) + " °/min")}
+  <img src="${j.task8.plots[0]}" alt="Task 8 drift plot">
+  <h3 style="margin:14px 0 6px">Task 9 — own fusion vs BNO055</h3>
+  <div class="wrapx"><table><tr><th>axis</th><th>Kalman RMS static</th><th>Kalman RMS dynamic</th><th>complementary static</th><th>accel/mag only static</th><th>Kalman bias</th><th>Task 8 drift</th></tr>
+  ${ax.map(a => `<tr><td>${a}</td><td>${f(a9[a].kf_static, 2)}°</td><td>${f(a9[a].kf_dynamic, 2)}°</td><td>${f(a9[a].comp_static, 2)}°</td><td>${f(a9[a].z_static, 2)}°</td><td>${f(a9[a].kf_bias_dps * 60, 1)} °/min</td><td>${f(a8[a].drift_deg_per_min, 1)} °/min</td></tr>`).join("")}</table></div>
+  <img src="${j.task9.plots[0]}" alt="Task 9 fusion plot" style="margin-top:8px">
+  <h3 style="margin:14px 0 6px">Task 10 — rate from accel/mag only</h3>
+  ${ax.map(a => metric(a + " · best Q " + best(a).q, `lag ${f(best(a).lag_ms, 0)} ms · noise ${f(best(a).noise_static, 2)} °/s`)).join("")}
+  ${j.task10.plots.map(p => `<img src="${p}" alt="Task 10 plot" style="margin-top:8px">`).join("")}`;
+}
+$("dtRun").onclick = () => { const fl = $("dtFile").files[0]; if (!fl){ $("dtOut").textContent = "choose an image first"; return; } runTask("detect", fl, "dtOut", "dtRes", renderDet); };
+$("dtLast").onclick = () => runTask("detect", null, "dtOut", "dtRes", renderDet);
+function renderDet(j){
+  return metric("vehicles", j.count) + metric("total time", f(j.timing_ms.total_ms, 0) + " ms") + metric("inference", f(j.timing_ms.infer_ms, 0) + " ms") +
+    metric("≈ FPS on this laptop", f(1000 / j.timing_ms.total_ms, 1)) + metric("model", j.model) + `<img src="${j.image}?${Date.now()}" alt="detections">` +
+    (j.detections.length ? `<div class="wrapx" style="margin-top:8px"><table><tr><th>#</th><th>class</th><th>confidence</th><th>box (x1 y1 x2 y2)</th></tr>${j.detections.slice(0, 30).map((d, i) => `<tr><td>${i + 1}</td><td>${d.class}</td><td>${f(d.conf, 3)}</td><td>${d.box.map(v => v.toFixed(0)).join(" ")}</td></tr>`).join("")}</table></div>` : "");
+}
+$("thDemo").onclick = () => runTask("thermal", null, "thOut", "thRes", renderTh);
+$("thRun").onclick = () => { const fl = $("thFile").files[0]; if (!fl){ $("thOut").textContent = "choose a frame first"; return; } runTask("thermal", fl, "thOut", "thRes", renderTh); };
+function renderTh(j){
+  return metric("frame class", j.class) + metric("regions", j.n_regions) + metric("latency", f(j.latency_ms, 1) + " ms") + metric("pixel footprint", j.pixel_footprint_m.join(" × ") + " m") + metric("T range", `${j.t_min_c} … ${j.t_max_c} °C`) +
+    `<div class="g" style="margin-top:6px"><div class="s6"><img src="${j.image}?${Date.now()}" alt="anomaly map" style="width:100%"></div><div class="s6 wrapx"><table><tr><th>#</th><th>class</th><th>ΔT peak</th><th>area</th><th>offset from nadir</th><th>score</th></tr>
+    ${j.regions.map((r, i) => `<tr><td>${i + 1}</td><td class="${r.class.startsWith("burn") ? "v-crit" : "v-warn"}">${r.class}</td><td>+${r.dt_peak_k} K</td><td>${r.area_m2} m²</td><td>${r.offset_m.join(", ")} m</td><td>${r.score}</td></tr>`).join("") || `<tr><td colspan="6">no anomaly</td></tr>`}</table>
+    ${j.truth ? `<div class="note" style="margin-top:8px">Simulated truth in this frame: ${j.truth.map(t => t.class).join(", ")}.</div>` : ""}</div></div>`;
+}
+$("fuDemo").onclick = () => runTask("fusion", null, "fuOut", "fuRes", renderFu);
+function renderFu(j){
+  const ev = j.held_out_evaluation || {};
+  return Object.entries(j.area_m2).filter(([c]) => c !== "normal").map(([c, v]) => metric(c, v + " m²")).join("") +
+    (j.this_capture ? metric("this capture macro-F1", f(j.this_capture.fusion, 3)) : "") + `<img src="${j.image}?${Date.now()}" alt="fusion result">` +
+    `<h3 style="margin:14px 0 6px">Held-out evaluation (Task 13 deliverable)</h3><div class="wrapx"><table><tr><th>method</th><th>macro-F1</th></tr>${Object.entries(ev).map(([k, v]) => `<tr><td>${k}</td><td>${f(v, 3)}</td></tr>`).join("")}</table></div>`;
+}
+$("alStart").onclick = async () => { const l = `TC ADCS_LOG ${$("alRate").value} ${$("alDur").value} ${$("alFlags").value}`; const j = await sendTc(l); $("alOut").textContent = `${l} → ${j.status}`; };
+$("alStop").onclick = async () => { const j = await sendTc("TC ADCS_LOG 0 0 0"); $("alOut").textContent = `stop → ${j.status}`; };
+async function probeCortex(){
+  const fr = $("t6frame"), url = `http://${location.hostname}:8100/`;
+  try { await fetch(url, {mode: "no-cors", cache: "no-store"}); if (!fr.getAttribute("src")) fr.src = url; $("t6state").innerHTML = `<span class="v-ok">● running on port 8100</span>`; }
+  catch(e){ $("t6state").innerHTML = `<span class="v-warn">not running — press Start</span>`; }
+}
+
+// ------------------------------------------------------------------ Task 7 live board
+let t7 = {connected: false}, q7From = [1, 0, 0, 0], q7To = [1, 0, 0, 0], q7T0 = 0;
+// The board's quaternion maps body -> NED with NED z down; the 3D scene's +Z is up, so view it through a
+// 180 deg turn about North (x): N stays, E and D flip to the scene's y / up axes.
+const NED2SCENE = [0, 1, 0, 0];
+async function t7Status(){
+  const j = await (await fetch("/api/t7/status")).json(); t7 = {...t7, ...j};
+  const cur = $("t7port").value;
+  $("t7port").innerHTML = `<option value="TM">CubeSat telemetry (OBC quaternion + accelerometer)</option><option value="SIM">Simulated board (same filter)</option>` +
+    (j.ports || []).filter(p => p !== T.port_name).map(p => `<option value="${esc(p)}">ESP32 + HW-290 on ${esc(p)}</option>`).join("");
+  $("t7port").value = cur || (j.connected ? (j.source === "simulated board" ? "SIM" : j.source) : "TM");
+  renderT7(j);
+}
+async function t7post(path, body){ return (await fetch("/api/t7/" + path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})})).json(); }
+$("t7ref").onclick = t7Status;
+let t7tm = true, t7rec = [];
+$("t7con").onclick = async () => {
+  if ($("t7port").value === "TM"){ await t7post("disconnect"); t7tm = true; t7rec = []; $("t7src").innerHTML = `<span class="v-ok">●</span> CubeSat telemetry`; return; }
+  t7tm = false;
+  const j = await t7post("connect", {port: $("t7port").value}); if (!j.ok) $("t7src").innerHTML = `<span class="v-crit">${esc(j.error)}</span>`; else renderT7(j); };
+$("t7dis").onclick = async () => { await t7post("disconnect"); t7.connected = false; renderT7({connected: false}); };
+document.querySelectorAll("[data-t7]").forEach(b => b.onclick = async () => {
+  if (t7tm){ return t7tmCommand(b.dataset.t7); }
+  const j = await t7post("send", {cmd: b.dataset.t7}); if (!j.ok) $("t7src").innerHTML = `<span class="v-crit">${esc(j.error)}</span>`;
+});
+function t7log(l){ const c = $("t7con_log"); c.insertAdjacentHTML("afterbegin", `<div style="padding:2px 0;border-bottom:1px solid var(--line)">${esc(l)}</div>`); }
+// The same four buttons, acting on the spacecraft when the source is its telemetry
+async function t7tmCommand(c){
+  if (c === "c"){ const j = await sendTc("TC SENSOR_RESET 0x08");
+    t7log(`> SENSOR_RESET mag (${j.status}): magnetometer calibration restarted - rotate the craft slowly through every orientation (figure-of-eight) for ~30 s; an event confirms when the heading is calibrated`); }
+  else if (c === "r"){ t7rec = []; S.t7res = []; t7log("> session restarted: hold the craft level, +X to north, for the reference"); }
+  else if (c === "i"){ const a = await sendTc("TC SELF_TEST"), b = await sendTc("TC REQUEST_HK"); t7log(`> SELF_TEST (${a.status}), REQUEST_HK (${b.status}) - results in Events & log`); }
+  else if (c === "d"){
+    t7log("> Euler vs quaternion at ±90° pitch (computed here from the same maths as the board's d command):");
+    [-91, -90, -89, 0, 89, 89.9, 90, 90.1, 91].forEach(p => {
+      const th = p * Math.PI / 180, q = [Math.cos(th / 2), 0, Math.sin(th / 2), 0], e = q2e(q), g = qrot([q[0], -q[1], -q[2], -q[3]], [0, 0, 9.81]), c = Math.abs(Math.cos(e[1] * Math.PI / 180));
+      t7log(`  pitch ${p}° -> back from q: roll ${f(e[0], 1)} pitch ${f(e[1], 1)} yaw ${f(e[2], 1)} · g_body ${g.map(v => f(v, 2)).join(" ")} · Euler rate gain ${c < 1e-8 ? "∞" : f(1 / c, 1)}`);
+    });
+  }
+}
+function renderT7(j){
+  if (j.console) $("t7con_log").innerHTML = j.console.slice().reverse().map(l => `<div style="padding:2px 0;border-bottom:1px solid var(--line);${l.startsWith("> ") ? "color:var(--nust);font-weight:700" : ""}">${esc(l)}</div>`).join("");
+  if ("connected" in j) $("t7src").innerHTML = j.connected ? `<span class="v-ok">● ${esc(j.source)}</span> · ${j.rows} rows` : "not connected";
+  const r = j.last; if (!r) return;
+  const q = [r.qNB_w, r.qNB_x, r.qNB_y, r.qNB_z], qs = qmul(qmul(NED2SCENE, q), [0, -1, 0, 0]);   // FRD/NED -> FLU/z-up scene
+  if (qs.join() !== q7To.join()){ q7From = slerp(q7From, q7To, Math.min(1, (performance.now() - q7T0) / 150)); q7To = qs; q7T0 = performance.now(); }
+  $("t7eul").innerHTML = [["Roll", r.roll_deg], ["Pitch", r.pitch_deg], ["Yaw (from N)", r.yaw_deg]].map(([k, v]) => `<div class="tile"><div class="k">${k}</div><div class="v">${f(v, 1)}<small>°</small></div></div>`).join("");
+  const ax = ["x", "y", "z"];
+  $("t7g").innerHTML = ax.map(a => `<tr><td>${a}</td><td>${f(r["g_pred_" + a], 3)}</td><td>${f(r["g_accel_" + a], 3)}</td><td>${f(r["res_" + a], 3)}</td></tr>`).join("")
+    + `<tr><td>|·|</td><td colspan="2">angle ${f(Math.acos(Math.max(-1, Math.min(1, ax.reduce((s, a) => s + r["g_pred_" + a] * r["g_accel_" + a], 0) / (Math.hypot(...ax.map(a => r["g_pred_" + a])) * Math.hypot(...ax.map(a => r["g_accel_" + a])) || 1)))) * 180 / Math.PI, 2)}°</td><td><b>${f(r.res_norm, 3)}</b></td></tr>`;
+  const flag = (k, v, good) => `<span class="k">${k}</span><span class="v"><span class="pill ${v ? (good ? "ok" : "crit") : ""}">${v ? "YES" : "no"}</span></span>`;
+  $("t7flags").innerHTML = flag("Quasi-static (used for validation)", r.quasi_static, true) + flag("Accel correction", r.accel_correction_used, true) +
+    flag("Mag correction", r.mag_correction_used, true) + flag("Near gimbal lock (|cos θ| < 0.05)", r.near_gimbal, false) +
+    `<span class="k">Euler rate gain 1/|cos θ|</span><span class="v ${r.euler_rate_gain > 20 ? "v-crit" : ""}">${r.euler_rate_gain == null ? "∞" : f(r.euler_rate_gain, 1)}</span>`;
+  push("t7res", r.res_norm);
+}
+// Task 7 on the spacecraft's own data: q (OBC, BNO055 fusion) maps body -> world with z up; the brief's
+// frame is NED (z down), reached by a 180 deg turn about North. Predicted gravity in body axes =
+// q_NB* (x) (0,0,9.81) (x) q_NB; measured gravity = -accelerometer (specific force at rest is "up").
+function t7FromTM(){
+  if (!t7tm || !T.nav) return;
+  const rs = T.raw_sensors || {}, imu = rs.bno055 || benchImu(rs);
+  if (!imu) return;
+  const qz = [T.nav.qw, T.nav.qx, T.nav.qy, T.nav.qz], n = Math.hypot(...qz) || 1, q = qmul(qmul([0, 1, 0, 0], qz.map(v => v / n)), [0, -1, 0, 0]);
+  const pred = qrot([q[0], -q[1], -q[2], -q[3]], [0, 0, 9.81]);
+  // accelerometer is front-left-up; in front-right-down axes gravity = -a_FRD = (-ax, ay, az)
+  const a = imu.accel_mg.map(v => v * 9.80665 / 1000), meas = [-a[0], a[1], a[2]], res = pred.map((v, i) => v - meas[i]);
+  const e = q2e(q), an = Math.hypot(...meas), c = Math.abs(Math.cos(e[1] * Math.PI / 180));
+  const still = AD ? AD.static : Math.abs(an - 9.81) < 0.5;
+  const row = {qNB_w: q[0], qNB_x: q[1], qNB_y: q[2], qNB_z: q[3], g_pred_x: pred[0], g_pred_y: pred[1], g_pred_z: pred[2],
+    g_accel_x: meas[0], g_accel_y: meas[1], g_accel_z: meas[2], res_x: res[0], res_y: res[1], res_z: res[2], res_norm: Math.hypot(...res),
+    roll_deg: e[0], pitch_deg: e[1], yaw_deg: e[2], quasi_static: still ? 1 : 0, accel_correction_used: rs.bno055 ? 1 : 0,
+    mag_correction_used: rs.mag ? 1 : 0, near_gimbal: c < 0.05 ? 1 : 0, euler_rate_gain: c < 1e-8 ? null : 1 / c};
+  row.t_us = Math.round(Date.now() * 1000) % 4294967296;
+  t7rec.push(row); if (t7rec.length > 30000) t7rec.shift();
+  renderT7({connected: true, source: rs.bno055 ? "CubeSat telemetry" : "OBC bench (accel-only attitude)", rows: t7rec.length, last: row});
+  $("t7src").innerHTML = `<span class="v-ok">●</span> ${rs.bno055 ? (rs.bno_count > 1 ? `CubeSat · BNO055 ×${rs.bno_count} averaged` : "CubeSat · BNO055") : "OBC bench · no BNO055: attitude comes from the same accelerometer, so the residual is trivially small"} · ${t7rec.length} samples`;
+}
+function drawT7(){
+  drawBody("att7", slerp(q7From, q7To, Math.min(1, (performance.now() - q7T0) / 150)), cam7, t7tm ? !!T.nav : !!t7.last, true);
+  plot("pl-t7", ["t7res"], ["|residual| m/s²"], "lg-t7", 60);
+}
+const t7Run = file => runTask("ned", file, "t7out", "t7res", renderNed);
+$("t7demo").onclick = () => t7Run(null);
+$("t7up").onclick = () => { const fl = $("t7file").files[0]; if (!fl){ $("t7out").textContent = "choose a capture first"; return; } t7Run(fl); };
+$("t7an").onclick = async () => {
+  if (t7tm){
+    if (t7rec.length < 50){ $("t7out").textContent = "not enough telemetry recorded yet"; return; }
+    const cols = "t_us,qNB_w,qNB_x,qNB_y,qNB_z,g_pred_x,g_pred_y,g_pred_z,g_accel_x,g_accel_y,g_accel_z,res_x,res_y,res_z,res_norm,gN_x,gN_y,gN_z,roll_deg,pitch_deg,yaw_deg,euler_gravity_error,euler_rate_gain,near_gimbal,accel_correction_used,mag_correction_used,quasi_static".split(",");
+    const txt = "# CubeSat telemetry session (GS)\n" + cols.join(",") + "\n" + t7rec.map(r => cols.map(c => r[c] == null ? (c === "euler_rate_gain" ? "inf" : 0) : r[c]).join(",")).join("\n");
+    return runTask("ned", new File([txt], "cubesat_session.csv"), "t7out", "t7res", renderNed);
+  }
+  $("t7out").innerHTML = `<span class="spin"></span>analysing this session…`; $("t7res").innerHTML = "";
+  const j = await t7post("analyse");
+  if (!j.ok){ $("t7out").innerHTML = `<span class="v-crit">${esc(j.error)}</span>`; return; }
+  $("t7out").innerHTML = `<span class="v-ok">done in ${j.seconds} s</span> · ${j.samples} samples of this session`; $("t7res").innerHTML = renderNed(j);
+};
+function renderNed(j){
+  const q = j.residual_quasi_static_ms2 || {}, a = j.angle_error_quasi_static_deg || {};
+  return (j.simulated ? `<div class="note" style="margin-bottom:8px">Simulated board: hover → forward flight (±2 m/s² accel) → 90° yaw turn → pitch-up toward 90°.</div>` : "") +
+    metric("samples / rate", `${j.samples} @ ${j.rate_hz} Hz`) + metric("quasi-static used", j.quasi_static_samples) +
+    metric("residual RMS", f(q.rms, 3) + " m/s²") + metric("residual p95", f(q.p95, 3) + " m/s²") + metric("angle error RMS", f(a.rms, 2) + "°") +
+    metric("Euler vs quaternion gravity (max)", f(j.euler_vs_quaternion_gravity_max_ms2, 4) + " m/s²") + metric("near-gimbal samples", j.near_gimbal_samples) +
+    `<img src="${j.plots[0]}?${Date.now()}" alt="Task 7 residual">` +
+    `<h3 style="margin:14px 0 6px">Euler vs quaternion near ±90° pitch</h3><div class="wrapx"><table><tr><th>commanded pitch</th><th>roll / pitch / yaw back from q</th><th>g body from q</th><th>Euler rate gain</th><th>yaw rate for 1 °/s body</th></tr>` +
+    j.demo.map(d => `<tr><td>${f(d.input_pitch, 1)}°</td><td>${f(d.roll, 1)} / ${f(d.pitch, 1)} / ${f(d.yaw, 1)}</td><td>${f(d.gBx, 2)} ${f(d.gBy, 2)} ${f(d.gBz, 2)}</td><td class="${d.rate_gain == null || d.rate_gain > 20 ? "v-crit" : ""}">${d.rate_gain == null ? "∞" : f(d.rate_gain, 1)}</td><td>${d.yaw_rate == null ? "undefined" : f(d.yaw_rate, 1) + " °/s"}</td></tr>`).join("") +
+    `</table></div><div class="note" style="margin-top:6px">The quaternion gravity column stays finite everywhere; the Euler rate needs a division by cos θ and at exactly 90° roll and yaw stop being separately identifiable.</div>` +
+    `<img src="${j.plots[1]}?${Date.now()}" alt="Task 7 gimbal" style="margin-top:8px">`;
+}
+
+// ------------------------------------------------------------------ Task 4 CLTU generator
+async function c4open(cmd){
+  const j = await (await fetch("/api/tc/packet?cmd=" + encodeURIComponent(cmd))).json();
+  if (!j.ok){ $("c4out").innerHTML = `<span class="v-crit">${esc(j.error)}</span>`; return; }
+  $("c4out").innerHTML = `PUS packet <span class="mono">${j.packet.match(/../g).join(" ")}</span>`;
+  $("c4frame").src = `/cltu_console.html?packet=${j.packet}&scid=${encodeURIComponent($("c4scid").value)}`;
+}
+$("c4go").onclick = () => c4open($("c4cmd").value);
+function renderC4(){
+  const cl = (T.command_log || []).filter(c => /^TC /.test(c.cmd)).slice(0, 10);
+  $("c4hist").innerHTML = cl.map((c, i) => `<div class="ev" style="grid-template-columns:70px 1fr auto"><span class="t">${esc((c.utc || "").slice(11, 19))}</span><span class="mono">${esc(c.cmd)}</span><button class="btn ghost" data-c4="${i}" style="padding:3px 10px">CLTU</button></div>`).join("") || `<div class="note">Uplinked telecommands appear here.</div>`;
+  $("c4hist").querySelectorAll("[data-c4]").forEach(b => b.onclick = () => { $("c4cmd").value = cl[+b.dataset.c4].cmd; c4open(cl[+b.dataset.c4].cmd); });
+}
+$("c4ver").onclick = () => runTask("cltu", null, "c4vout", "c4vres", j =>
+  `<div class="note"><b class="${j.tests_ok ? "v-ok" : "v-crit"}">${j.tests.filter(t => t.startsWith("PASS")).length}/${j.tests.length} unit tests</b> · ` +
+  `<b class="${j.vectors_ok ? "v-ok" : "v-crit"}">${j.vectors.filter(t => t.startsWith("PASS")).length}/${j.vectors.length} reference vectors</b></div>` +
+  `<div class="timeline mono" style="font-size:11.5px;max-height:160px;margin-top:6px">${[...j.vectors, ...j.tests].map(t => `<div class="${t.startsWith("PASS") ? "" : "v-crit"}">${esc(t)}</div>`).join("")}</div>`);
+
+// ------------------------------------------------------------------ Task 6 launcher
+async function cxPost(path, body){ return (await fetch("/api/cortex/" + path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})})).json(); }
+async function cxStart(server){
+  $("t6state").innerHTML = `<span class="spin"></span>starting the CORTEX client…`;
+  const j = await cxPost("start", server ? {server} : {});
+  if (!j.ok){ $("t6state").innerHTML = `<span class="v-crit">${esc(j.error)}</span>`; return; }
+  $("t6frame").removeAttribute("src"); setTimeout(probeCortex, 800);
+}
+$("cxMock").onclick = () => cxStart(null);
+$("cxReal").onclick = () => { const ip = $("cxIp").value.trim(); if (!ip){ $("t6state").textContent = "enter the server IP"; return; } cxStart(ip); };
+$("cxStop").onclick = async () => { await cxPost("stop"); $("t6frame").removeAttribute("src"); $("t6state").textContent = "stopped"; };
+
+// ------------------------------------------------------------------ Tasks 8-10 live
+let AD = null;
+const AX = ["roll", "pitch", "yaw"];
+function drawDial(id, title, needles, refVal){
+  const cv = $(id); if (!cv || cv.offsetParent === null) return;
+  const [g, w, h] = sizeCv(cv); g.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h / 2 + 6, r = Math.min(w, h) / 2 - 18;
+  g.fillStyle = "#f6f9fc"; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.fill(); g.strokeStyle = "#c6d3e1"; g.lineWidth = 2; g.stroke();
+  g.font = "10px " + css("--mono"); g.fillStyle = css("--ink-3"); g.textAlign = "center";
+  for (let a = -180; a < 180; a += 15){
+    const t = (a - 90) * Math.PI / 180, l = a % 90 === 0 ? 12 : a % 45 === 0 ? 8 : 4;
+    g.strokeStyle = "#9fb3c6"; g.lineWidth = 1; g.beginPath(); g.moveTo(cx + Math.cos(t) * r, cy + Math.sin(t) * r); g.lineTo(cx + Math.cos(t) * (r - l), cy + Math.sin(t) * (r - l)); g.stroke();
+    if (a % 90 === 0) g.fillText(a === -180 ? "±180" : a, cx + Math.cos(t) * (r - 22), cy + Math.sin(t) * (r - 22) + 3);
+  }
+  needles.forEach(([v, col, wd]) => { if (v == null) return; const t = (v - 90) * Math.PI / 180;
+    g.strokeStyle = col; g.lineWidth = wd; g.lineCap = "round"; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(t) * (r - 6), cy + Math.sin(t) * (r - 6)); g.stroke(); });
+  g.fillStyle = css("--ink"); g.beginPath(); g.arc(cx, cy, 4, 0, 7); g.fill();
+  g.font = "700 12px " + css("--sans"); g.textAlign = "left"; g.fillText(title, 6, 14);
+  g.font = "700 13px " + css("--mono"); g.textAlign = "right"; g.fillText(refVal == null ? "—" : f(refVal, 1) + "°", w - 6, 14);
+}
+function drawGauge(id, label, v, lim = 60){
+  const cv = $(id); if (!cv || cv.offsetParent === null) return;
+  const [g, w, h] = sizeCv(cv); g.clearRect(0, 0, w, h);
+  const cx = w / 2, cy = h - 22, r = Math.min(w / 2 - 8, h - 30);
+  const arc = (a0, a1, col) => { g.strokeStyle = col; g.lineWidth = 10; g.beginPath(); g.arc(cx, cy, r, Math.PI + a0 * Math.PI, Math.PI + a1 * Math.PI); g.stroke(); };
+  arc(0, 1, "#e3eaf2"); arc(.4, .6, "#cfe9d8");
+  if (v != null){ const x = Math.max(-lim, Math.min(lim, v)), t = Math.PI + (x + lim) / (2 * lim) * Math.PI;
+    g.strokeStyle = Math.abs(v) > 10 ? css("--crit") : css("--nust"); g.lineWidth = 3; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(t) * (r - 2), cy + Math.sin(t) * (r - 2)); g.stroke(); }
+  g.fillStyle = css("--ink"); g.textAlign = "center"; g.font = "700 14px " + css("--mono"); g.fillText(v == null ? "hold still" : f(v, 1), cx, cy + 16);
+  g.font = "10px " + css("--sans"); g.fillStyle = css("--ink-3"); g.fillText(label + " °/min", cx, 11);
+}
+function onAdcs(d){
+  AD = d;
+  $("alSrc").innerHTML = `<span class="v-ok">●</span> ${esc(d.source)} · ${d.n} samples · ${d.rate_hz ?? "—"} Hz`;
+  $("t8h").textContent = `body-axis drift, mean of ${d.drift_segments} hold segment${d.drift_segments === 1 ? "" : "s"}`;
+  $("alStatic").innerHTML = (d.static ? `<span class="pill ok">HOLD</span> drift is being fitted (${d.static_n} samples)` : `<span class="pill">MOVING</span> hold the board still to fit drift`) +
+    (d.ref_turn_deg != null ? `<br><span style="color:var(--ink-3)">attitude change over 1 s: ${f(d.ref_turn_deg, 2)}° (hold below 0.6°)</span>` : "");
+  AX.forEach((a, i) => { push("dr" + i, d.dr_err[i]); push("rf" + i, d.ref[i]); push("kf" + i, d.kf[i]); push("cp" + i, d.comp[i]);
+    push("rk" + i, d.rate_kf[i]); push("rg" + i, d.rate_gyro[i]); });
+  const r = (v, k = 2) => v == null ? "—" : f(v, k);
+  const rs = d.rms_static;
+  $("t9tab").innerHTML = [["Kalman, hold", rs.kf], ["Kalman, moving", d.rms_kf_dynamic], ["complementary, hold", rs.comp], ["accel/mag only, hold", rs.am]]
+    .map(([k, v]) => `<tr><td>${k}</td>${v.map(x => `<td>${r(x)}</td>`).join("")}</tr>`).join("") +
+    `<tr><td>Kalman bias (°/min)</td>${d.kf_bias_dpm.map(x => `<td>${r(x, 1)}</td>`).join("")}</tr>` +
+    `<tr><td>Task 8 drift, body x/y/z (°/min)</td>${d.drift_dpm.map((x, i) => `<td>${r(x, 1)}${d.drift_sd ? ` ±${r(d.drift_sd[i], 1)}` : ""}</td>`).join("")}</tr>` +
+    `<tr><td>… after start-up bias calibration</td>${(d.drift_cal_dpm || [null, null, null]).map(x => `<td>${x == null ? "—" : r(x, 1)}</td>`).join("")}</tr>`;
+  $("t8cal").innerHTML = d.bias_cal_dps
+    ? `Start-up calibration: gyro bias ${d.bias_cal_dps.map(v => f(v, 3)).join(" / ")} °/s removed. Remaining drift ${d.drift_cal_dpm ? d.drift_cal_dpm.map(v => f(v, 1)).join(" / ") + " °/min" : "is measured at the next hold"} — the bias instability that still makes gyro-only attitude unusable without fusion.`
+    : `Hold still 5 s after reset: the gyro mean is taken as its bias and a second, bias-corrected dead-reckoning track starts.`;
+  const ax = +$("t10ax").value;
+  $("t10m").innerHTML = metric("RMS vs gyro (" + AX[ax] + ")", r(d.rate_rms[ax]) + " °/s") + metric("now: KF / gyro", `${r(d.rate_kf[ax], 1)} / ${r(d.rate_gyro[ax], 1)}`);
+  $("alRate").textContent = `t = ${f(d.t, 1)} s since reset`;
+  const row = (k, v, u, dd = 2) => `<tr><td>${k}</td>${v.map(x => `<td>${r(x, dd)}</td>`).join("")}<td>${u}</td></tr>`;
+  $("alData").innerHTML = row("accelerometer", d.acc, "m/s²") + row("gyro (raw)", d.gyr, "°/s") + row("magnetometer", d.mag, "µT", 1) +
+    row("reference attitude", d.ref, "°", 1) + row("own Kalman", d.kf, "°", 1) + row("complementary", d.comp, "°", 1) + row("accel/mag only", d.am, "°", 1) +
+    row("gyro dead reckoning", d.dr, "°", 1) + row("dead-reckoning error", d.dr_err, "°") + row("rate from accel/mag (KF)", d.rate_kf, "°/s") +
+    row("rate from gyro", d.rate_gyro, "°/s") + row("Kalman R (measured)", d.R, "°²", 3);
+}
+function drawAdcs(){
+  const d = AD;
+  AX.forEach((a, i) => drawDial("dl-" + a, a[0].toUpperCase() + a.slice(1), d ? [[d.am[i], "#c9a227", 2], [d.dr[i], "#d64545", 2.5], [d.kf[i], "#1f9d55", 3], [d.ref[i], "#0b2540", 4]] : [], d && d.ref[i]));
+  ["x (roll)", "y (pitch)", "z (yaw)"].forEach((a, i) => drawGauge("ga-" + i, a, d && d.drift_dpm[i]));
+  plot("pl-dr", ["dr0", "dr1", "dr2"], ["roll err", "pitch err", "yaw err"], "lg-dr", 180);
+  const k = $("t9ax").value; plot("pl-t9", ["rf" + k, "kf" + k, "cp" + k], ["reference", "Kalman", "complementary"], "lg-t9", 120);
+  const j = $("t10ax").value; plot("pl-t10", ["rg" + j, "rk" + j], ["gyro", "accel/mag KF"], "lg-t10", 60);
+}
+async function adPost(path, body){ return (await fetch("/api/adcs/" + path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body || {})})).json(); }
+async function adStatus(){
+  const j = await (await fetch("/api/adcs/live")).json();
+  $("alSource").innerHTML = `<option value="">CubeSat telemetry (BNO055 via ESP-NOW)</option>` + j.ports.map(p => `<option value="${esc(p)}">USB board on ${esc(p)} (ESP32 + HW-290 / OBC console)</option>`).join("");
+  $("alSource").value = j.usb || "";
+  if (j.last) onAdcs(j.last);
+}
+$("alSource").onchange = async () => { const j = await adPost("usb", {port: $("alSource").value}); $("alMsg").innerHTML = j.ok ? "" : `<span class="v-crit">${esc(j.error)}</span>`; if (!j.ok) $("alSource").value = ""; };
+$("alFast").onclick = async () => { const a = await sendTc("TC SET_TM_RATE 200 50"), b = await sendTc("TC SET_TM_RATE 210 50"); $("alMsg").textContent = `attitude + raw sensors → 20 Hz (${a.status}, ${b.status})`; };
+$("alSlow").onclick = async () => { await sendTc("TC SET_TM_RATE 200 500"); await sendTc("TC SET_TM_RATE 210 1000"); $("alMsg").textContent = "back to 2 Hz / 1 Hz"; };
+$("alReset").onclick = async () => { await adPost("reset"); AD = null; ["dr", "rf", "kf", "cp", "rk", "rg"].forEach(p => [0, 1, 2].forEach(i => delete S[p + i])); $("alMsg").textContent = "estimators restarted from the current reference"; };
+$("t10q").onchange = async () => { await adPost("q10", {q: +$("t10q").value}); ["rk0", "rk1", "rk2"].forEach(n => delete S[n]); };
+
+// ------------------------------------------------------------------ Tasks 11-13: analysis of every downlinked product
+let AI = [], aiSel = {};
+const AIR = {detect: renderDet, thermal: renderTh, fusion: renderFu};
+function aiOnboard(rec){
+  const o = rec.onboard; if (!o) return `<span class="note">no onboard result in the metadata</span>`;
+  if (rec.kind === "detect") return `Pi 5 onboard: <b>${o.count}</b> vehicles in ${f(o.timing_ms && o.timing_ms.total_ms, 0)} ms (${esc(o.model || "")})`;
+  if (rec.kind === "thermal") return `Pi 5 onboard: <b>${esc(o.class)}</b>, ${o.n_regions} regions, ${f(o.latency_ms, 1)} ms`;
+  return `Pi 5 onboard: ${esc(o.method || "")} — ${Object.entries(o.area_m2 || {}).filter(([k]) => k !== "normal").map(([k, v]) => `${k} ${v} m²`).join(", ")}`;
+}
+function renderAI(kind){
+  const list = AI.filter(r => r.kind === kind);
+  const hist = $("ai-" + kind + "-hist"); if (!hist) return;
+  hist.innerHTML = list.map(r => `<button data-id="${esc(r.id)}" class="${aiSel[kind] === r.id ? "on" : ""}"><span class="st ${r.status === "done" ? "v-ok" : r.status === "failed" ? "v-crit" : "v-warn"}">${r.status.toUpperCase()}</span>${esc(r.utc.slice(11, 19))}<br><span class="mono" style="font-size:11px">${esc(r.files[0])}</span></button>`).join("") || `<div class="note">none yet</div>`;
+  hist.querySelectorAll("button").forEach(b => b.onclick = () => { aiSel[kind] = b.dataset.id; renderAI(kind); });
+  const rec = list.find(r => r.id === aiSel[kind]) || list[0]; if (!rec) return;
+  const main = $("ai-" + kind + "-main");
+  const ad = rec.adcs ? `<div class="note" style="margin:6px 0">Attitude at capture: roll/pitch/yaw ${rec.adcs.rpy ? rec.adcs.rpy.map(v => f(v, 1)).join(" / ") + "°" : "—"}${rec.plan ? " · plan #" + rec.plan : ""}</div>` : "";
+  const head = `<div class="out" style="margin-bottom:6px"><b>${esc(rec.files.join(" + "))}</b> · received ${esc(rec.utc.slice(11, 19))} UTC</div><div class="note">${aiOnboard(rec)}</div>${ad}`;
+  if (rec.status === "queued" || rec.status === "running") { main.innerHTML = head + `<div class="out"><span class="spin"></span>ground analysis ${rec.status}…</div>`; return; }
+  if (rec.status === "failed") { main.innerHTML = head + `<div class="out v-crit">ground analysis failed — ${esc((rec.result || {}).error || "")}</div>`; return; }
+  main.innerHTML = head + `<div class="out v-ok" style="margin-bottom:8px">ground analysis done in ${rec.ground_s} s</div><div class="res">${AIR[kind](rec.result)}</div>`;
+}
+function onAI(rec){
+  const i = AI.findIndex(r => r.id === rec.id); if (i >= 0) AI[i] = rec; else AI.unshift(rec);
+  if (rec.status === "queued") aiSel[rec.kind] = rec.id;
+  renderAI(rec.kind);
+  if (rec.status === "done" && !["t11", "t12", "t13"].includes(cur())){
+    const nav = document.querySelector(`nav button[data-v="${{detect: "t11", thermal: "t12", fusion: "t13"}[rec.kind]}"] .tk`); if (nav){ nav.textContent = "NEW"; nav.style.color = "#7CFC9A"; }
+  }
+}
+document.querySelectorAll("[data-cap]").forEach(b => b.onclick = async () => { const j = await sendTc("TC " + b.dataset.cap); b.textContent = j.status === "SENT" ? "Sent — waiting for downlink…" : j.status; setTimeout(() => b.textContent = b.textContent.startsWith("Sent") ? b.dataset.label : b.textContent, 8000); });
+document.querySelectorAll("[data-cap]").forEach(b => b.dataset.label = b.textContent);
+
+// ------------------------------------------------------------------ loop & feed
+let unseen = 0;
+function frame(){
+  const v = cur();
+  if (v === "mission"){ drawAtt(); drawMap("mapMini", true); }
+  if (v === "adcs"){ plot("pl-gyro", ["gx", "gy", "gz"], ["ωx", "ωy", "ωz"], "lg-gyro"); plot("pl-acc", ["ax", "ay", "az"], ["ax", "ay", "az"], "lg-acc"); }
+  if (v === "power"){ drawSolar(); plot("pl-pw", ["bat_v"], ["voltage V"], "lg-pw"); plot("pl-pi", ["bat_i"], ["current A (+ charging)"], "lg-pi"); plot("pl-temp", ["obc_t", "bmp_t"], ["OBC", "BMP180"], "lg-temp"); }
+  if (v === "link"){ drawMap("map", false); plot("pl-rssi", ["rssi"], ["RSSI"], "lg-rssi"); }
+  if (v === "t7") drawT7();
+  if (v === "t810") drawAdcs();
+  requestAnimationFrame(frame);
+}
+setInterval(() => { $("clock").textContent = pktTime(); }, 500);
+let ES = null;
+const FWD = ["telemetry", "chain", "image", "hk"];      // events the embedded pages (Tasks 3, 5) need
+function forward(type, data){
+  document.querySelectorAll("iframe[data-src]").forEach(f => { if (f.getAttribute("src")) try { f.contentWindow.postMessage({gsEvent: type, data}, location.origin); } catch(e) {} });
+}
+function connect(){
+  if (ES) return;
+  ES = new EventSource("/events");
+  ES.addEventListener("telemetry", ev => {
+    const n0 = (T.events || []).length; T = JSON.parse(ev.data); capture(); render(); t7FromTM();
+    const n1 = (T.events || []).length;
+    if (n1 > n0 && cur() !== "log"){ unseen += n1 - n0; $("evCnt").hidden = false; $("evCnt").textContent = unseen; }
+  });
+  ES.addEventListener("adcs", ev => onAdcs(JSON.parse(ev.data)));
+  ES.addEventListener("ai", ev => onAI(JSON.parse(ev.data)));
+  ES.addEventListener("t7", ev => { const d = JSON.parse(ev.data); t7 = {...t7, ...d}; renderT7(d); });
+  ES.addEventListener("log", ev => { const d = JSON.parse(ev.data); const c = $("lgCon");
+    c.insertAdjacentHTML("afterbegin", `<div style="padding:2px 0;border-bottom:1px solid var(--line)">${esc(d.line)}</div>`); while (c.children.length > 400) c.lastChild.remove(); });
+  FWD.forEach(t => ES.addEventListener(t, ev => forward(t, ev.data)));
+}
+async function boot(){
+  fillGroups();
+  try { T = await (await fetch("/api/telemetry")).json(); } catch(e) {}
+  $("msn").textContent = T.mission || "CUBESAT-1"; $("stn").textContent = T.station || "GS-01";
+  render();
+  show(location.hash.slice(1) || "mission");
+  try { AI = await (await fetch("/api/ai")).json(); ["detect", "thermal", "fusion"].forEach(renderAI); } catch(e) {}
+  document.querySelectorAll("nav .tk").forEach(t => t.dataset.l = t.textContent);
+  connect();
+  // Browsers allow ~6 connections per site. One live stream per tab, closed while the tab is hidden,
+  // so several open GS tabs cannot starve each other (page stuck "transferring", logo missing).
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden){ if (ES){ ES.close(); ES = null; } return; }
+    try { T = await (await fetch("/api/telemetry")).json(); render(); } catch(e) {}
+    connect();
+  });
+  frame();
+}
+boot();
+</script>
+</body>
+</html>

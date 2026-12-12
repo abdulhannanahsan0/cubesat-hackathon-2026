@@ -1,0 +1,147 @@
+{
+  "system": {
+    "node_id": "PI5_PAYLOAD",
+    "protocol_version": 2,
+    "log_level": "INFO",
+    "base_data_dir": "mission_data"
+  },
+  "uart": {
+    "port": "/dev/ttyAMA0",
+    "baudrate": 115200,
+    "timeout_sec": 0.1,
+    "bytesize": 8,
+    "parity": "N",
+    "stopbits": 1,
+    "debug_ascii_enabled": false
+  },
+  "telemetry": {
+    "internal_sample_interval_sec": 1.0,
+    "lora_periodic_interval_sec": 10.0,
+    "heartbeat_interval_sec": 2.0,
+    "circular_buffer_size": 120
+  },
+  "power": {
+    "cpu_warn_c": 75.0,
+    "cpu_throttle_c": 82.0,
+    "cpu_critical_c": 88.0,
+    "inactivity_idle_timeout_sec": 60.0
+  },
+  "storage": {
+    "storage_warn_percent": 80.0,
+    "storage_block_video_percent": 92.0,
+    "storage_critical_percent": 95.0,
+    "reserved_emergency_mb": 100.0
+  },
+  "imaging": {
+    "optical_device_index": 0,
+    "optical_default_res": [
+      1920,
+      1080
+    ],
+    "video_default_res": [
+      1280,
+      720
+    ],
+    "video_fps": 30,
+    "video_default_duration_sec": 10,
+    "video_max_duration_sec": 30,
+    "thermal_uart_port": "/dev/ttyAMA1",
+    "thermal_uart_baud": 115200,
+    "thermal_grid_w": 32,
+    "thermal_grid_h": 24,
+    "thermal_demo_threshold_c": 45.0,
+    "thermal_filter_enabled": true,
+    "thermal_filter_kernel": 3,
+    "stream_res": [
+      640,
+      480
+    ],
+    "stream_fps": 12,
+    "stream_jpeg_quality": 70,
+    "detector": {
+      "enabled": true,
+      "on_capture": true,
+      "package_dir": "../drone-detect-submission",
+      "threads": 4,
+      "conf": 0.25,
+      "tiles": 1
+    },
+    "thermal_anomaly": {
+      "altitude_m": 40.0,
+      "warm_dt": 5.0,
+      "burn_dt": 15.0,
+      "burn_abs_c": 65.0,
+      "z_min": 3.0,
+      "bg_window": 9,
+      "hfov_deg": 55.0,
+      "vfov_deg": 35.0
+    },
+    "fusion": {
+      "model": "config/fusion_model.json",
+      "alignment": {
+        "rgb_hfov": 84.0,
+        "rgb_vfov": 66.0,
+        "thm_hfov": 55.0,
+        "thm_vfov": 35.0,
+        "dx_px": 0.0,
+        "dy_px": 0.0,
+        "rot_deg": 0.0
+      }
+    }
+  },
+  "comint": {
+    "device_identifier": "0",
+    "center_freq_hz": 2437000000,
+    "sample_rate_sps": 20000000,
+    "rx_gain_db": 40,
+    "rx_bandwidth_hz": 15000000,
+    "fft_size": 8192,
+    "noise_margin_db": 10.0,
+    "sweep_overlap_fraction": 0.25,
+    "amc_model_path": "modulation_classifier.onnx",
+    "amc_min_snr_db": 6.0,
+    "amc_min_confidence": 0.6,
+    "trigger_pre_samples": 65536,
+    "trigger_post_samples": 65536,
+    "doa": {
+      "center_hz": 2437000000,
+      "sample_rate_hz": 2000000,
+      "bandwidth_hz": 1500000,
+      "rx_gain_db": 40,
+      "bias_tee": false,
+      "n_elements": 2,
+      "spacing_m": 0.0615,
+      "boresight_deg": 0.0,
+      "sign": 1,
+      "fft_size": 4096,
+      "frames": 64,
+      "bin_mode": "peak",
+      "fixed_bin_hz": 200000,
+      "dc_guard_bins": 8,
+      "algorithm": "music",
+      "n_sources": 1,
+      "grid_deg": 0.25,
+      "fb_average": true,
+      "diagonal_load": 0.01,
+      "smoothing_alpha": 0.35,
+      "min_snr_db": 6.0,
+      "min_coherence": 0.75,
+      "calibration_file": "config/rf_calibration.json"
+    }
+  },
+  "downlink": {
+    "http_port": 8080,
+    "session_timeout_sec": 600.0,
+    "bind_address": "0.0.0.0",
+    "ground_url": "http://192.168.4.2:8000",
+    "mjpeg_port": 8081,
+    "require_grant": true,
+    "grant_timeout_sec": 6.0
+  },
+  "watchdogs": {
+    "optical_video_slack_sec": 3.0,
+    "comint_sweep_timeout_sec": 300.0,
+    "thermal_monitor_max_sec": 3600.0,
+    "command_default_timeout_sec": 30.0
+  }
+}

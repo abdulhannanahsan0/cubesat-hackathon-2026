@@ -1,0 +1,5 @@
+timestamp,uptime_sec,cpu_temp,cpu_load_pct,ram_used_pct,storage_used_pct,system_state,payload_activity
+1796916732.90,0,79.0,0.0,61.7,66.5,SAFE_MODE,IDLE
+1796916732.89,0,79.0,100.0,61.7,66.5,SAFE_MODE,IDLE
+1797097630.89,0,70.0,0.0,36.9,67.1,SAFE_MODE,IDLE
+1797097630.89,0,70.0,0.0,36.9,67.1,SAFE_MODE,IDLE

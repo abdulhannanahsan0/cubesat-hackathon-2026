@@ -1,0 +1,72 @@
+{
+  "new": {
+    "frame_precision": 1.0,
+    "frame_recall": 0.977,
+    "false_alarm_rate_empty_frames": 0.0,
+    "region_recall": {
+      "warm/dry": 0.954,
+      "burning/hotspot": 1.0
+    },
+    "class_accuracy_of_matched": {
+      "warm/dry": 0.878,
+      "burning/hotspot": 1.0
+    },
+    "false_alarm_regions_per_frame": 0.033,
+    "false_alarm_regions_on_bunds_roads": 10,
+    "centroid_error_m_median": 0.02,
+    "latency_ms_mean": 10.42,
+    "latency_ms_p95": 13.66,
+    "confusion": [
+      [
+        202,
+        28,
+        11
+      ],
+      [
+        0,
+        217,
+        0
+      ]
+    ],
+    "gt_regions": {
+      "warm/dry": 241,
+      "burning/hotspot": 217
+    },
+    "frames": 300
+  },
+  "previous": {
+    "frame_precision": 1.0,
+    "frame_recall": 0.627,
+    "false_alarm_rate_empty_frames": 0.0,
+    "region_recall": {
+      "warm/dry": 0.062,
+      "burning/hotspot": 0.834
+    },
+    "class_accuracy_of_matched": {
+      "warm/dry": 0.0,
+      "burning/hotspot": 1.0
+    },
+    "false_alarm_regions_per_frame": 0.0,
+    "false_alarm_regions_on_bunds_roads": 0,
+    "centroid_error_m_median": 0.0,
+    "latency_ms_mean": 0.06,
+    "latency_ms_p95": 0.12,
+    "confusion": [
+      [
+        0,
+        15,
+        226
+      ],
+      [
+        0,
+        181,
+        36
+      ]
+    ],
+    "gt_regions": {
+      "warm/dry": 241,
+      "burning/hotspot": 217
+    },
+    "frames": 300
+  }
+}

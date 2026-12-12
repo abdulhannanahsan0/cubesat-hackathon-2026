@@ -1,0 +1,40 @@
+========================================================================================
+   📖 GUIDE: telemetry_engine.py — Telemetry Sampling & Transmission Engine
+   Module: sat_payload/core/telemetry_engine.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Ye module Pi 5 ke health parameters (CPU Temperature, RAM Usage %, Storage %, Uptime,
+     SystemState, PayloadActivity) ko continuously sample karta ha.
+   - Ye 2 different time domains maintain karta ha:
+     1. Internal High-Rate Sampling (Har 1.0 sec): Local circular buffer aur CSV log file mein save hota ha.
+     2. Over-The-Air LoRa Transmission (Har 10.0 sec): Link airtime conserve karne ke liye compact binary packet
+        ESP32 OBC ko bhejta ha.
+   - Jab koi Event (e.g. Hotspot alert, critical temperature) trigger ho, to ye foran IMMEDIATE alert transmit karta ha.
+
+2. CSV LOGGING:
+   - Tamam telemetry points `/mission_data/logs/telemetry.csv` mein timestamp ke sath record hotay hain.
+   - Ground Station pass ke dauran ye complete CSV file Wi-Fi say download ki ja sakti ha.
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, Pi 5 har 10 sec baad 16-byte compact binary telemetry packet transmit karega."
+   - "Ground Station GUI dashboard par CPU Temp, RAM %, Storage %, aur Payload State ke live gauges
+     is packet say update hon ge."
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   from core.telemetry_engine import TelemetryEngine
+   from core.state_machine import PayloadStateMachine
+   from core.power_manager import PowerManager
+   from comms.uart_interface import UARTInterface
+   cfg = {'telemetry': {'internal_sample_interval_sec': 1.0, 'lora_periodic_interval_sec': 10.0}}
+   sm = PayloadStateMachine()
+   pm = PowerManager(cfg)
+   uart = UARTInterface({'port': '/dev/ttyAMA0'})
+   tm = TelemetryEngine(cfg, uart, sm, pm)
+   sample = tm.sample_telemetry()
+   print('Sampled Telemetry Packet:', sample)
+   "
+   ```
+========================================================================================

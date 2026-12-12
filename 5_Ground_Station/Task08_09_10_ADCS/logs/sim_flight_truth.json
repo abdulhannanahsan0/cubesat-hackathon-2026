@@ -1,0 +1,30 @@
+{
+  "gyro_bias_dps": [
+    0.4,
+    -0.25,
+    0.6
+  ],
+  "gyro_noise_dps": 0.1,
+  "segments_s": {
+    "hover": [
+      0,
+      15
+    ],
+    "slow_rotation": [
+      15,
+      60
+    ],
+    "hover_and_hold": [
+      60,
+      150
+    ],
+    "fast_rotation": [
+      150,
+      180
+    ],
+    "hold": [
+      180,
+      200
+    ]
+  }
+}

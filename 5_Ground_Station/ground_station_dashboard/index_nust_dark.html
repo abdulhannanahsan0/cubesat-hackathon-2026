@@ -1,0 +1,3125 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NUST CubeSat Ground Station</title>
+<style>
+/* ===========================================================================
+   Mission-ops dark. Deliberately single-theme: this runs on a bench beside
+   the hardware, often in a dim room, and a light flash between tabs is worse
+   than no theme switch at all. Every colour is stated explicitly so the page
+   never borrows the host's ground.
+
+   Chart series colours are the validated dark-surface categorical slots
+   (blue / orange / aqua / yellow) against surface #1a1a19 — all four clear
+   the lightness band, chroma floor, CVD separation (worst adjacent ΔE 8.4),
+   normal-vision floor (19.8) and 3:1 contrast. Status colours are a separate
+   reserved set and never double as a series.
+   ======================================================================== */
+:root{
+  /* NUST identity: seal blue #00558E on deep navy, white type */
+  --nust:#00558E; --nust-2:#0a6cb0; --nust-light:#5aa9e6;
+  --bg:#06131f; --surface:#0b1d2e; --surface-2:#10273c; --surface-3:#16324c;
+  --line:#1d3a56; --line-soft:#152c43;
+  --ink:#f3f7fb; --ink-2:#bfd0e0; --ink-3:#7f97ad;
+
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500;
+  --s5:#d55181; --s6:#9085e9;
+
+  --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
+  --accent:#5aa9e6;
+
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --r:4px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--ink);
+  font-family:var(--sans);font-size:14px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+
+/* ---------- masthead ---------- */
+.mast{
+  display:flex;align-items:center;gap:22px;flex-wrap:wrap;
+  padding:10px 18px;background:var(--surface);border-bottom:1px solid var(--line);
+  flex:0 0 auto;
+}
+.brand{display:flex;align-items:baseline;gap:10px;margin-right:auto}
+.brand .id{font-family:var(--mono);font-size:15px;font-weight:600;letter-spacing:.06em}
+.brand .sub{font-size:11px;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase}
+.stat{display:flex;flex-direction:column;gap:1px;min-width:76px}
+.stat .k{font-size:9.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3)}
+.stat .v{font-family:var(--mono);font-size:14px;font-variant-numeric:tabular-nums;color:var(--ink)}
+
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:2px;
+  font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;
+}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.p-good{color:var(--good);background:rgba(12,163,12,.14)}
+.p-warn{color:var(--warn);background:rgba(250,178,25,.14)}
+.p-crit{color:var(--crit);background:rgba(208,59,59,.16)}
+.p-idle{color:var(--ink-3);background:var(--surface-3)}
+
+/* ---------- tabs ---------- */
+.tabs{
+  display:flex;gap:2px;padding:0 12px;background:var(--surface);
+  border-bottom:1px solid var(--line);flex:0 0 auto;overflow-x:auto;
+}
+.tab{
+  appearance:none;border:0;background:none;color:var(--ink-3);
+  font-family:var(--sans);font-size:12.5px;font-weight:500;letter-spacing:.04em;
+  padding:11px 15px;cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;
+}
+.tab:hover{color:var(--ink-2)}
+.tab-ext{color:var(--accent);font-size:12.5px;font-weight:500;letter-spacing:.04em;padding:11px 15px;white-space:nowrap;text-decoration:none}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.tab .badge{
+  display:inline-block;margin-left:7px;padding:0 5px;border-radius:8px;
+  background:var(--crit);color:#fff;font-family:var(--mono);font-size:10px;font-weight:700;
+}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.tab .badge[hidden]{display:none}
+
+/* ---------- panels ---------- */
+main{flex:1 1 auto;overflow-y:auto;padding:16px 18px 24px;display:flex;flex-direction:column}
+.panel{display:none}
+/* Panels stretch to the viewport and their grid rows share the height, so a
+   tall screen shows taller cards rather than a band of content floating above
+   dead space. Card contents stay top-aligned. */
+.panel.on{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+/* Rows size to content with a sensible floor. Stretching them to fill a tall
+   viewport only moves the empty space inside the cards, which looks worse
+   than a page that simply ends. */
+.grid{
+  display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  grid-auto-rows:minmax(200px,auto);align-content:start;
+}
+.grid.wide{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+/* Cards sitting directly in a panel (the telecommand tab) size to content;
+   only cards inside a stretching .grid share the panel height. */
+.panel.on > .card{flex:0 0 auto}
+.card{
+  background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
+  padding:14px 15px;min-width:0;
+}
+.card > header{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;
+}
+.card h2{
+  margin:0;font-size:11px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;color:var(--ink-3);
+}
+.card h2 .hint{text-transform:none;letter-spacing:0;color:var(--ink-3);font-weight:400;font-size:11px}
+
+/* ---------- readouts ---------- */
+.rows{display:flex;flex-direction:column;gap:1px}
+.subsys{margin-bottom:12px}
+.subsys:last-child{margin-bottom:0}
+.subsys h4{
+  margin:0 0 3px;font-family:var(--mono);font-size:10px;font-weight:600;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--accent);
+  padding-bottom:3px;border-bottom:1px solid var(--line);
+}
+.subsys .row{padding:4px 0}
+.row{
+  display:flex;align-items:baseline;justify-content:space-between;gap:14px;
+  padding:5px 0;border-bottom:1px solid var(--line-soft);
+}
+.row:last-child{border-bottom:0}
+.row .k{font-size:12.5px;color:var(--ink-2);min-width:0;flex:1 1 auto}
+.row .v{
+  font-family:var(--mono);font-size:13.5px;font-variant-numeric:tabular-nums;
+  color:var(--ink);white-space:nowrap;flex:0 0 auto;
+}
+.row .v .u{color:var(--ink-3);font-size:11px;margin-left:3px}
+.row .v.dim{color:var(--ink-3)}
+
+.hero{display:flex;align-items:baseline;gap:9px;margin:2px 0 10px}
+.hero .n{font-family:var(--mono);font-size:30px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hero .u{font-size:12px;color:var(--ink-3)}
+
+.triax{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:2px}
+.ax{background:var(--surface-2);border-radius:3px;padding:8px 9px;border-left:2px solid var(--line)}
+.ax.x{border-left-color:var(--s1)} .ax.y{border-left-color:var(--s2)} .ax.z{border-left-color:var(--s3)}
+.ax .k{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--ink-3)}
+.ax .v{font-family:var(--mono);font-size:15px;font-variant-numeric:tabular-nums;margin-top:1px}
+
+/* ---------- values / graphs switch ---------- */
+.seg{display:inline-flex;background:var(--surface-3);border-radius:3px;padding:2px;gap:2px}
+.seg button{
+  appearance:none;border:0;background:none;color:var(--ink-3);cursor:pointer;
+  font-family:var(--sans);font-size:11px;font-weight:600;letter-spacing:.05em;
+  padding:4px 11px;border-radius:2px;
+}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
+.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* ---------- charts ---------- */
+.chartwrap{position:relative;height:clamp(150px,24vh,230px);margin-top:4px}
+.chartwrap canvas{width:100%;height:100%;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:9px}
+.legend span{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-2)}
+.legend i{width:11px;height:2.5px;border-radius:2px;flex:0 0 auto}
+.tip{
+  position:absolute;pointer-events:none;opacity:0;transition:opacity .08s;
+  background:var(--surface-3);border:1px solid var(--line);border-radius:3px;
+  padding:6px 9px;font-family:var(--mono);font-size:11px;white-space:nowrap;z-index:5;
+  box-shadow:0 4px 14px rgba(0,0,0,.5);
+}
+
+/* ---------- attitude ---------- */
+.att{display:grid;grid-template-columns:1fr 190px;gap:14px}
+@media(max-width:700px){.att{grid-template-columns:1fr}}
+#att3d{width:100%;height:clamp(260px,44vh,430px);display:block;background:var(--surface-2);border-radius:3px}
+
+/* ---------- events / log ---------- */
+.evt{display:flex;flex-direction:column;gap:0;max-height:clamp(230px,52vh,600px);overflow-y:auto}
+.evt .e{
+  display:grid;grid-template-columns:64px 84px 1fr;gap:10px;align-items:baseline;
+  padding:7px 0;border-bottom:1px solid var(--line-soft);font-size:12.5px;
+}
+.evt .e:last-child{border-bottom:0}
+.evt .t{font-family:var(--mono);font-size:11px;color:var(--ink-3)}
+.evt .s{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.07em}
+.evt .n{color:var(--ink)}
+.evt .d{color:var(--ink-3);font-size:11.5px}
+.sev-INFO{color:var(--ink-3)} .sev-LOW{color:var(--warn)}
+.sev-MEDIUM{color:var(--serious)} .sev-HIGH{color:var(--crit)}
+
+#console{
+  font-family:var(--mono);font-size:11.5px;line-height:1.65;color:var(--ink-2);
+  background:var(--surface-2);border-radius:3px;padding:10px 12px;
+  height:clamp(230px,42vh,460px);overflow-y:auto;white-space:pre-wrap;word-break:break-word;
+}
+
+/* ---------- telecommands ---------- */
+.tc-master-group{
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface-1, var(--surface));
+  padding: 14px 16px;
+  margin-bottom: 22px;
+}
+.tc-master-group > .master-header > h2{
+  margin: 0 0 3px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.tc-master-group > .master-header > p{
+  margin: 0 0 14px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.subgroup{
+  border-top: 1px solid var(--line-soft);
+  padding-top: 12px;
+  margin-top: 14px;
+  margin-bottom: 12px;
+}
+.subgroup:first-child{
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 0;
+}
+.subgroup > h3{
+  margin: 0 0 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.tcgroup{margin-bottom:18px}
+.tcgroup > h3{
+  margin:0 0 3px;font-size:11px;font-weight:600;letter-spacing:.11em;
+  text-transform:uppercase;color:var(--ink-3);
+}
+.tcgroup > p{margin:0 0 10px;font-size:12px;color:var(--ink-3);max-width:62ch}
+.tclist{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.tc{
+  display:flex;align-items:center;gap:9px;background:var(--surface-2);
+  border:1px solid var(--line);border-radius:3px;padding:8px 10px;
+}
+.tc .id{font-family:var(--mono);font-size:10.5px;color:var(--ink-3);flex:0 0 auto;width:32px}
+.tc .nm{font-size:12.5px;flex:1 1 auto;min-width:0}
+.tc .nm small{display:block;color:var(--ink-3);font-size:11px}
+.tc input,.tc select{
+  font-family:var(--mono);font-size:12px;background:var(--surface);color:var(--ink);
+  border:1px solid var(--line);border-radius:2px;padding:4px 6px;width:96px;flex:0 0 auto;
+}
+.tc input:focus,.tc select:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+.tc button{
+  appearance:none;border:1px solid var(--line);background:var(--surface-3);color:var(--ink);
+  font-family:var(--sans);font-size:11.5px;font-weight:600;padding:5px 12px;
+  border-radius:2px;cursor:pointer;flex:0 0 auto;
+}
+.tc button:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+.tc button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.tc.danger button:hover{background:var(--crit);border-color:var(--crit)}
+
+.sendbar{display:flex;gap:8px;margin-top:6px}
+.sendbar input{
+  flex:1 1 auto;font-family:var(--mono);font-size:12.5px;background:var(--surface-2);
+  color:var(--ink);border:1px solid var(--line);border-radius:2px;padding:7px 10px;
+}
+.sendbar input:focus{outline:1px solid var(--accent);border-color:var(--accent)}
+.sendbar button{
+  appearance:none;border:0;background:var(--accent);color:#fff;font-weight:600;
+  font-size:12.5px;padding:7px 18px;border-radius:2px;cursor:pointer;
+}
+
+/* ---- COMINT / payload additions -------------------------------------
+   Deliberately reuses the existing surface/line/ink tokens: the polar plot
+   is an instrument readout, not a decoration, so it stays in the same
+   muted palette as every other card rather than introducing neon. */
+/* ---- payload imagery -------------------------------------------------
+   The first raster imagery in this dashboard. Kept deliberately flat: thin
+   --line separators and the same surface tokens as every other card, rather
+   than the drop-shadowed tiles a consumer gallery would use. */
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:4px}
+.gal figure{margin:0;border:1px solid var(--line);border-radius:2px;overflow:hidden;background:var(--surface-2);cursor:pointer}
+.gal img{width:100%;height:76px;object-fit:cover;display:block;background:var(--surface-3)}
+.gal figcaption{
+  font-family:var(--mono);font-size:9.5px;color:var(--ink-3);padding:3px 5px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.gal figure:hover{border-color:var(--ink-3)}
+.gal figure.sel{border-color:var(--accent)}
+.shot{margin-top:10px;border:1px solid var(--line);border-radius:2px;background:var(--surface-2);padding:8px}
+.shot img{width:100%;display:block;border-radius:2px}
+.shot .meta{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:7px}
+.hostbar{display:flex;gap:6px;align-items:center;margin-top:10px}
+.hostbar input{
+  font-family:var(--mono);font-size:11.5px;color:var(--ink);background:var(--surface-3);
+  border:1px solid var(--line);border-radius:2px;padding:3px 7px;min-width:0;flex:1 1 auto;
+}
+.vfy{font-family:var(--mono);font-size:10px;padding:1px 5px;border-radius:2px}
+.vfy-ok{color:var(--good);background:rgba(12,163,12,.14)}
+.vfy-bad{color:var(--crit);background:rgba(208,59,59,.16)}
+.radarwrap{position:relative;height:clamp(220px,34vh,320px);margin:2px 0 4px}
+.radarwrap canvas{width:100%;height:100%;display:block}
+.alertbar{
+  display:flex;align-items:center;gap:10px;margin-bottom:14px;
+  padding:9px 13px;border-radius:var(--r);
+  background:rgba(208,59,59,.13);border:1px solid rgba(208,59,59,.4);
+  font-family:var(--mono);font-size:12px;color:var(--ink);
+}
+.alertbar strong{
+  color:var(--crit);font-size:10px;letter-spacing:.09em;
+  padding:2px 7px;border:1px solid rgba(208,59,59,.5);border-radius:2px;flex:0 0 auto;
+}
+.minibtn{
+  font-family:var(--mono);font-size:11px;color:var(--ink-2);cursor:pointer;
+  background:var(--surface-3);border:1px solid var(--line);border-radius:2px;
+  padding:3px 10px;
+}
+.minibtn:hover{color:var(--ink);border-color:var(--ink-3)}
+.minibtn[disabled]{opacity:.5;cursor:default}
+.stage{
+  font-family:var(--mono);font-size:10.5px;letter-spacing:.05em;
+  padding:2px 7px;border-radius:2px;white-space:nowrap;
+}
+.st-run{color:var(--warn);background:rgba(250,178,25,.14)}
+.st-done{color:var(--good);background:rgba(12,163,12,.14)}
+.st-fail{color:var(--crit);background:rgba(208,59,59,.16)}
+.st-recv{color:var(--ink-3);background:var(--surface-3)}
+.hashcell{font-size:10.5px;color:var(--ink-3);max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.ackline{
+  margin-top:12px;font-family:var(--mono);font-size:12px;padding:8px 11px;
+  background:var(--surface-2);border-left:2px solid var(--line);border-radius:2px;color:var(--ink-2);
+}
+.empty{color:var(--ink-3);font-size:12.5px;padding:10px 0}
+table.tbl{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+table.tbl th,table.tbl td{padding:5px 8px;text-align:right;border-bottom:1px solid var(--line-soft)}
+table.tbl th:first-child,table.tbl td:first-child{text-align:left}
+table.tbl th{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+table.tbl td{font-family:var(--mono);color:var(--ink-2)}
+table.tbl tr.active td{background:var(--surface-3);color:var(--ink);font-weight:600}
+table.tbl tr.active td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
+.modenote{font-size:11px;color:var(--ink-3);padding:8px 2px 0;line-height:1.5}
+.scroll{overflow-x:auto}
+
+/* ===================== NUST layout: masthead + vertical sidebar ===================== */
+body{display:grid;grid-template-columns:212px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.mast{grid-column:1 / -1;background:linear-gradient(90deg,var(--nust) 0%,#003b66 100%);border-bottom:2px solid var(--nust-light)}
+.mast .stat .k{color:#b9d4ec}
+.mast .stat .v{color:#fff}
+.brand{align-items:center;gap:12px}
+.brand img{width:46px;height:46px;border-radius:50%;background:#fff;padding:2px;box-shadow:0 0 0 2px #ffffff55}
+.brand .names{display:flex;flex-direction:column;line-height:1.2}
+.brand .uni{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#cfe3f5}
+.brand .id{color:#fff}
+.brand .sub{color:#b9d4ec}
+.tabs{flex-direction:column;gap:0;padding:10px 0;overflow-x:hidden;overflow-y:auto;border-bottom:0;
+      border-right:1px solid var(--line);background:#081a2a}
+.tab{text-align:left;border-bottom:0;border-left:3px solid transparent;padding:10px 18px;font-size:13px;color:var(--ink-2);
+     display:flex;justify-content:space-between;align-items:center}
+.tab:hover{background:var(--surface);color:var(--ink)}
+.tab[aria-selected="true"]{color:#fff;background:linear-gradient(90deg,#00558e66,transparent);border-left-color:var(--nust-light)}
+.navlabel{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);padding:14px 18px 6px}
+.navlabel.task{color:var(--nust-light)}
+.tab .tk{font:600 9.5px var(--mono);color:var(--nust-light);border:1px solid #5aa9e655;border-radius:2px;padding:0 4px}
+main{grid-column:2;min-height:0}
+.embed{flex:1 1 auto;width:100%;min-height:calc(100vh - 120px);border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}
+.btn-nust{background:var(--nust);color:#fff;border:1px solid var(--nust-light);border-radius:3px;padding:7px 14px;font-weight:600;cursor:pointer}
+.btn-nust:hover{background:var(--nust-2)}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--ink-3)}
+.fld input,.fld select{background:var(--surface-3);color:var(--ink);border:1px solid var(--line);border-radius:3px;padding:6px 8px;font:13px var(--mono)}
+.frow{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.note{font-size:12px;color:var(--ink-2);line-height:1.55}
+.gal{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.prod{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.prod img{display:block;width:100%;aspect-ratio:16/10;object-fit:contain;background:#000}
+.prod .meta{padding:9px 11px;font:12px var(--mono);color:var(--ink-2)}
+.prod .meta b{color:var(--ink)}
+.tagx{display:inline-block;font:700 10px var(--mono);padding:1px 6px;border-radius:2px;margin:2px 4px 0 0;border:1px solid currentColor}
+.t-det{color:#5aa9e6} .t-warm{color:var(--warn)} .t-burn{color:var(--crit)} .t-fus{color:#8fd19e}
+@media (max-width:800px){
+  body{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr)}
+  .tabs{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:0}
+  .navlabel{display:none}
+  .tab{border-left:0;border-bottom:3px solid transparent;white-space:nowrap}
+  .tab[aria-selected="true"]{border-bottom-color:var(--nust-light)}
+  main{grid-column:1}
+}
+</style>
+</head>
+<body>
+
+<header class="mast">
+  <div class="brand">
+    <img src="/nust_logo.png" alt="NUST seal">
+    <div class="names">
+      <span class="uni">National University of Sciences &amp; Technology</span>
+      <span><span class="id" id="mission">CUBESAT-1</span> <span class="sub" id="station">GS-01</span></span>
+    </div>
+  </div>
+  <div class="stat"><span class="k">MET</span><span class="v" id="met">+000:00:00:00</span></div>
+  <div class="stat"><span class="k">PKT</span><span class="v" id="utc">--:--:--</span></div>
+  <div class="stat"><span class="k">Frames</span><span class="v" id="pkts">0</span></div>
+  <div class="stat"><span class="k">CRC err</span><span class="v" id="crcerr">0</span></div>
+  <div id="modepill" class="pill p-idle">NO DATA</div>
+  <div id="linkpill" class="pill p-idle">LINK IDLE</div>
+</header>
+
+<nav class="tabs" role="tablist" aria-orientation="vertical">
+  <div class="navlabel">Spacecraft</div>
+  <button class="tab" role="tab" aria-selected="true"  data-p="overview">Overview</button>
+  <button class="tab" role="tab" aria-selected="false" data-p="attitude">Attitude</button>
+  <button class="tab" role="tab" aria-selected="false" data-p="sensors">Sensors</button>
+  <button class="tab" role="tab" aria-selected="false" data-p="power">Power</button>
+  <button class="tab" role="tab" aria-selected="false" data-p="payload">Payload</button>
+  <button class="tab" role="tab" aria-selected="false" data-p="comint">COMINT</button>
+  <button class="tab" role="tab" aria-selected="false" data-p="comms">Comms</button>
+  <div class="navlabel task">Hackathon tasks</div>
+  <button class="tab" role="tab" aria-selected="false" data-p="chain">Payload chain <span class="tk">T3</span></button>
+  <button class="tab" role="tab" aria-selected="false" data-p="hksvc">HK service <span class="tk">T5</span></button>
+  <button class="tab" role="tab" aria-selected="false" data-p="adcslog">ADCS logger <span class="tk">T8-10</span></button>
+  <button class="tab" role="tab" aria-selected="false" data-p="analytics">Payload analytics <span class="tk">T11-13</span></button>
+  <div class="navlabel">Ground</div>
+  <button class="tab" role="tab" aria-selected="false" data-p="events">Events<span class="badge" id="evtbadge" hidden>0</span></button>
+  <button class="tab" role="tab" aria-selected="false" data-p="tc">Telecommands</button>
+  <button class="tab" role="tab" aria-selected="false" data-p="help">Reference</button>
+</nav>
+
+<main>
+
+<!-- ================= OVERVIEW ================= -->
+<section class="panel on" id="p-overview">
+  <div class="grid">
+    <div class="card">
+      <header><h2>Spacecraft</h2><span id="ov-time" class="pill p-idle">TIME UNSET</span></header>
+      <div class="rows">
+        <div class="row"><span class="k">Operating mode</span><span class="v" id="ov-mode">—</span></div>
+        <div class="row"><span class="k">OBC temperature</span><span class="v" id="ov-obct">—</span></div>
+        <div class="row"><span class="k">Frames received</span><span class="v" id="ov-pkt">0</span></div>
+        <div class="row"><span class="k">Commands sent</span><span class="v" id="ov-cmd">0</span></div>
+        <div class="row"><span class="k">Last frame age</span><span class="v" id="ov-age">—</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <header><h2>Subsystems</h2></header>
+      <div id="ov-sensors"></div>
+    </div>
+
+    <div class="card">
+      <header><h2>Environment</h2><div class="seg" data-for="ov-env">
+        <button aria-pressed="true" data-v="val">Values</button><button aria-pressed="false" data-v="gr">Graph</button></div></header>
+      <div data-view="ov-env-val">
+        <div class="hero"><span class="n" id="ov-press">—</span><span class="u">hPa</span></div>
+        <div class="rows">
+          <div class="row"><span class="k">Baro temperature</span><span class="v" id="ov-btemp">—</span></div>
+          <div class="row"><span class="k">Pressure altitude</span><span class="v" id="ov-alt">—</span></div>
+        </div>
+      </div>
+      <div data-view="ov-env-gr" hidden>
+        <div class="chartwrap"><canvas data-chart="press"></canvas><div class="tip"></div></div>
+        <div class="legend"><span><i style="background:var(--s1)"></i>Pressure (hPa)</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <header><h2>Latest events</h2></header>
+      <div class="evt" id="ov-events"><div class="empty">No events received.</div></div>
+    </div>
+
+    <div class="card">
+      <header><h2>Attitude <span class="hint">— BNO055 fusion</span></h2></header>
+      <div class="rows" id="ov-att"></div>
+    </div>
+
+    <div class="card">
+      <header><h2>OBC temperature</h2></header>
+      <div class="chartwrap"><canvas data-chart="obct2"></canvas><div class="tip"></div></div>
+      <div class="legend"><span><i style="background:var(--s2)"></i>OBC temperature (°C)</span></div>
+    </div>
+
+    <div class="card">
+      <header><h2>Onboard archive <span class="hint">— OBC SD card</span></h2></header>
+      <div class="rows">
+        <div class="row"><span class="k">Status</span><span class="pill p-idle" id="ov-sd-state">—</span></div>
+        <div class="row"><span class="k">Current file</span><span class="v" id="ov-sd-file">—</span></div>
+        <div class="row"><span class="k">Packets written</span><span class="v" id="ov-sd-written">—</span></div>
+        <div class="row"><span class="k">Write errors</span><span class="v" id="ov-sd-err">—</span></div>
+        <div class="row"><span class="k">Dropped (queue full)</span><span class="v" id="ov-sd-drop">—</span></div>
+        <div class="row"><span class="k">Free space</span><span class="v" id="ov-sd-free">—</span></div>
+        <div class="row"><span class="k">OBC uptime</span><span class="v" id="ov-sd-up">—</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <header><h2>Link & SDR Status</h2></header>
+      <div class="rows">
+        <div class="row"><span class="k">Payload SDR</span><span id="ov-sdr" class="pill p-idle">IDLE</span></div>
+        <div class="row"><span class="k">SDR Freq / Rate</span><span class="v" id="ov-sdr-info">—</span></div>
+        <div class="row"><span class="k">Serial port</span><span class="v" id="ov-port">—</span></div>
+        <div class="row"><span class="k">CRC rejects</span><span class="v" id="ov-crc">0</span></div>
+        <div class="row"><span class="k">RSSI</span><span class="v" id="ov-rssi">—</span></div>
+        <div class="row"><span class="k">SNR</span><span class="v" id="ov-snr">—</span></div>
+        <div class="row"><span class="k">Archive</span><span class="v" id="ov-arch" style="font-size:11px">—</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= ATTITUDE ================= -->
+<section class="panel" id="p-attitude">
+  <div class="grid wide">
+    <div class="card">
+      <header><h2>Attitude <span class="hint">— body frame, driven by the downlinked quaternion</span></h2></header>
+      <div class="att">
+        <canvas id="att3d"></canvas>
+        <div class="rows" id="att-nums"></div>
+      </div>
+    </div>
+    <div class="card">
+      <header><h2>Angular rate</h2><div class="seg" data-for="att-gyro">
+        <button aria-pressed="true" data-v="val">Values</button><button aria-pressed="false" data-v="gr">Graph</button></div></header>
+      <div data-view="att-gyro-val">
+        <div class="triax" id="att-gyro-tri"></div>
+        <div class="rows" style="margin-top:10px">
+          <div class="row"><span class="k">Magnitude</span><span class="v" id="att-gyromag">—</span></div>
+        </div>
+      </div>
+      <div data-view="att-gyro-gr" hidden>
+        <div class="chartwrap"><canvas data-chart="gyro"></canvas><div class="tip"></div></div>
+        <div class="legend">
+          <span><i style="background:var(--s1)"></i>X</span>
+          <span><i style="background:var(--s2)"></i>Y</span>
+          <span><i style="background:var(--s3)"></i>Z</span>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <header><h2>Quaternion history</h2></header>
+      <div class="chartwrap"><canvas data-chart="quat"></canvas><div class="tip"></div></div>
+      <div class="legend">
+        <span><i style="background:var(--s1)"></i>qw</span>
+        <span><i style="background:var(--s2)"></i>qx</span>
+        <span><i style="background:var(--s3)"></i>qy</span>
+        <span><i style="background:var(--s4)"></i>qz</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SENSORS ================= -->
+<section class="panel" id="p-sensors">
+  <div class="grid wide">
+    <!-- Top Card: Fused Inertial -->
+    <div class="card" style="grid-column: 1 / -1">
+      <header><h2>Inertial — fused <span class="hint">— mean of every live source</span></h2>
+        <span id="fu-src" class="pill p-idle">NO SOURCE</span></header>
+      <div class="triax" id="fu-acc-tri"></div>
+      <div class="rows" style="margin-top:8px">
+        <div class="row"><span class="k">Fused |a|</span><span class="v" id="fu-accmag">—</span></div>
+        <div class="row"><span class="k">Fused rate</span><span class="v" id="fu-gyromag">—</span></div>
+        <div class="row"><span class="k">Fused field</span><span class="v" id="fu-magmag">—</span></div>
+      </div>
+    </div>
+
+    <!-- Master MPUs Table Card -->
+    <div class="card" style="grid-column: 1 / -1">
+      <header><h2>MPUs / Triaxial Inertial Sensors <span class="hint">— BNO055, HW-123 (MPU6050) & MPU6500</span></h2></header>
+      <div class="scroll"><table class="tbl" id="sn-mpu-table">
+        <thead><tr><th>Sensor / Chip</th><th>Address</th><th>Status</th><th>Accel X (mg)</th><th>Accel Y (mg)</th><th>Accel Z (mg)</th><th>Gyro X (°/s)</th><th>Gyro Y (°/s)</th><th>Gyro Z (°/s)</th><th>|Accel| (mg)</th></tr></thead>
+        <tbody></tbody></table></div>
+    </div>
+
+    <!-- Magnetometer Card (Kept Separate) -->
+    <div class="card">
+      <header><h2>Magnetometer</h2></header>
+      <div id="sn-mag"></div>
+    </div>
+
+    <!-- Barometer Card -->
+    <div class="card">
+      <header><h2>Barometer <span class="hint">— BMP180</span></h2><div class="seg" data-for="sn-baro">
+        <button aria-pressed="true" data-v="val">Values</button><button aria-pressed="false" data-v="gr">Graph</button></div></header>
+      <div data-view="sn-baro-val">
+        <div class="hero"><span class="n" id="sn-press">—</span><span class="u">hPa</span></div>
+        <div class="rows">
+          <div class="row"><span class="k">Temperature</span><span class="v" id="sn-btemp">—</span></div>
+          <div class="row"><span class="k">Raw pressure</span><span class="v" id="sn-praw">—</span></div>
+        </div>
+      </div>
+      <div data-view="sn-baro-gr" hidden>
+        <div class="chartwrap"><canvas data-chart="btemp"></canvas><div class="tip"></div></div>
+        <div class="legend"><span><i style="background:var(--s2)"></i>Temperature (°C)</span></div>
+      </div>
+    </div>
+
+    <!-- Sun Sensor Card -->
+    <div class="card">
+      <header><h2>Sun sensor <span class="hint">— ADS1115, 4 photodiodes</span></h2>
+        <span id="sun-st" class="pill p-idle">NO ADC</span></header>
+      <div class="hero"><span class="n" id="sun-az">—</span><span class="u">° azimuth</span></div>
+      <div class="rows">
+        <div class="row"><span class="k">Elevation</span><span class="v" id="sun-el">—</span></div>
+        <div class="row"><span class="k">+X diode</span><span class="v" id="sun-c0">—</span></div>
+        <div class="row"><span class="k">−X diode</span><span class="v" id="sun-c1">—</span></div>
+        <div class="row"><span class="k">+Y diode</span><span class="v" id="sun-c2">—</span></div>
+        <div class="row"><span class="k">−Y diode</span><span class="v" id="sun-c3">—</span></div>
+        <div class="row"><span class="k">ADC address</span><span class="v" id="sun-addr">—</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= POWER ================= -->
+<section class="panel" id="p-power">
+  <div class="grid">
+    <div class="card">
+      <header><h2>Battery</h2><div class="seg" data-for="pw-bat">
+        <button aria-pressed="true" data-v="val">Values</button><button aria-pressed="false" data-v="gr">Graph</button></div></header>
+      <div data-view="pw-bat-val">
+        <div class="hero"><span class="n" id="pw-v">—</span><span class="u">V</span></div>
+        <div class="rows">
+          <div class="row"><span class="k">Current</span><span class="v" id="pw-i">—</span></div>
+          <div class="row"><span class="k">Power</span><span class="v" id="pw-p">—</span></div>
+          <div class="row"><span class="k">Cell average (4S)</span><span class="v" id="pw-cell">—</span></div>
+        </div>
+        <div id="pw-note" class="ackline" style="margin-top:12px">
+          Battery telemetry reads zero until the INA226 monitors are fitted. Autonomous
+          safing stays inert while the reading is 0 rather than acting on a guess.
+        </div>
+      </div>
+      <div data-view="pw-bat-gr" hidden>
+        <div class="chartwrap"><canvas data-chart="batv"></canvas><div class="tip"></div></div>
+        <div class="legend"><span><i style="background:var(--s1)"></i>Battery (V)</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <header><h2>Solar panels</h2></header>
+      <div class="rows" id="pw-sol"></div>
+    </div>
+
+    <div class="card">
+      <header><h2>Thermal</h2><div class="seg" data-for="pw-t">
+        <button aria-pressed="true" data-v="val">Values</button><button aria-pressed="false" data-v="gr">Graph</button></div></header>
+      <div data-view="pw-t-val">
+        <div class="hero"><span class="n" id="pw-obct">—</span><span class="u">°C</span></div>
+        <div class="rows"><div class="row"><span class="k">Source</span><span class="v" id="pw-tsrc">—</span></div></div>
+      </div>
+      <div data-view="pw-t-gr" hidden>
+        <div class="chartwrap"><canvas data-chart="obct"></canvas><div class="tip"></div></div>
+        <div class="legend"><span><i style="background:var(--s2)"></i>OBC temperature (°C)</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <header><h2>Mode profile <span class="hint">— what the current mode changes</span></h2></header>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th>Mode</th><th>TM period</th><th>TX power</th><th>Payload</th></tr></thead>
+        <tbody id="pw-modes"></tbody></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= PAYLOAD ================= -->
+<section class="panel" id="p-payload">
+  <div class="grid">
+    <div class="card">
+      <header><h2>Raspberry Pi 5</h2><div class="seg" data-for="pl-pi">
+        <button aria-pressed="true" data-v="val">Values</button><button aria-pressed="false" data-v="gr">Graph</button></div></header>
+      <div data-view="pl-pi-val">
+        <div class="rows">
+          <div class="row"><span class="k">Status</span><span class="v" id="pl-st">—</span></div>
+          <div class="row"><span class="k">CPU load</span><span class="v" id="pl-cpu">—</span></div>
+          <div class="row"><span class="k">Memory used</span><span class="v" id="pl-mem">—</span></div>
+          <div class="row"><span class="k">CPU temperature</span><span class="v" id="pl-t">—</span></div>
+          <div class="row"><span class="k">Storage used</span><span class="v" id="pl-stor">—</span></div>
+          <div class="row"><span class="k">Uptime</span><span class="v" id="pl-up">—</span></div>
+          <div class="row"><span class="k">System state</span><span class="v" id="pl-sys">—</span></div>
+          <div class="row"><span class="k">Payload activity</span><span class="v" id="pl-act">—</span></div>
+          <div class="row"><span class="k">Battery</span><span class="v" id="pl-bat">—</span></div>
+        </div>
+      </div>
+      <div data-view="pl-pi-gr" hidden>
+        <div class="chartwrap"><canvas data-chart="pi"></canvas><div class="tip"></div></div>
+        <div class="legend">
+          <span><i style="background:var(--s1)"></i>CPU %</span>
+          <span><i style="background:var(--s2)"></i>Memory %</span>
+          <span><i style="background:var(--s3)"></i>CPU °C</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <header><h2>Software-defined radio</h2></header>
+      <div class="rows">
+        <div class="row"><span class="k">Capture</span><span class="v" id="sdr-on">—</span></div>
+        <div class="row"><span class="k">Centre frequency</span><span class="v" id="sdr-f">—</span></div>
+        <div class="row"><span class="k">Sample rate</span><span class="v" id="sdr-r">—</span></div>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:span 2">
+      <header><h2>Payload imagery <span class="hint">— pulled over the payload Wi-Fi, not the radio</span></h2>
+        <button id="im-sync" class="minibtn">Download payload data</button></header>
+      <div class="gal" id="im-gal"></div>
+      <div class="shot" id="im-shot" hidden>
+        <img id="im-full" alt="">
+        <div class="meta">
+          <span class="v" id="im-meta">—</span>
+          <span><a id="im-dl" class="minibtn" href="#" download>Download</a>
+                <button id="im-close" class="minibtn">Close</button></span>
+        </div>
+      </div>
+      <div class="hostbar">
+        <span class="k" style="flex:0 0 auto">Connection</span>
+        <select id="im-mode" class="minibtn" style="flex:1 1 auto">
+          <option value="lan">Same network — Pi and laptop on one Wi-Fi (find it for me)</option>
+          <option value="ap">Direct to Pi — laptop joined the Pi's own hotspot (192.168.4.1)</option>
+          <option value="cable">Direct cable — Ethernet laptop to Pi (192.168.10.2)</option>
+          <option value="manual">Manual — type the address below</option>
+        </select>
+        <button id="im-apply" class="minibtn">Connect</button>
+      </div>
+      <div class="hostbar">
+        <span class="k" style="flex:0 0 auto">Payload</span>
+        <input id="im-host" placeholder="192.168.4.1" spellcheck="false" autocomplete="off">
+        <input id="im-port" placeholder="8080" style="max-width:64px;flex:0 0 auto">
+        <button id="im-set" class="minibtn">Set</button>
+        <button id="im-scan" class="minibtn">Find Pi</button>
+      </div>
+      <div class="ackline" id="im-note">Not fetched yet.</div>
+      <div class="ackline" id="im-dest" style="border-left-color:var(--accent)">Downloads are saved to your Downloads folder.</div>
+    </div>
+
+    <div class="card">
+      <header><h2>Storage <span class="hint">— all products live on the Pi</span></h2></header>
+      <div class="rows">
+        <div class="row"><span class="k">Payload storage used</span><span class="v" id="pl-stor2">—</span></div>
+        <div class="row"><span class="k">Images downloaded here</span><span class="v" id="pl-imgs">0</span></div>
+        <div class="row"><span class="k">OBC SD card</span><span class="v" id="pl-sd">—</span></div>
+        <div class="row"><span class="k">Frames archived (OBC)</span><span class="v" id="pl-sdw">—</span></div>
+        <div class="row"><span class="k">Ground archive</span><span class="v" id="pl-arch">—</span></div>
+        <div class="row"><span class="k">Archive started</span><span class="v" id="pl-archt">—</span></div>
+      </div>
+      <div class="ackline" style="margin-top:12px">
+        Three copies of every frame: the OBC's own SD card, a mirror on the Pi,
+        and this laptop's archive below. Images and SDR captures live only on
+        the Pi and come down over Wi-Fi.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COMINT ================= -->
+<section class="panel" id="p-comint">
+  <div id="th-banner" class="alertbar" hidden>
+    <strong>HOTSPOT</strong><span id="th-banner-txt"></span>
+  </div>
+  <div class="grid wide">
+    <div class="card" style="grid-column: 1 / -1">
+      <header style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+        <h2>Direction of Arrival & COMINT Controls <span class="hint">— coherent 2-channel, bladeRF SDR</span></h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <span id="co-lock" class="pill p-idle">NO LOCK</span>
+          
+          <div style="display:flex;align-items:center;gap:4px">
+            <span style="font-size:11px;color:var(--ink-3)">Mode:</span>
+            <select id="co-mode-select" class="minibtn" style="padding:3px 6px;font-size:11px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line)">
+              <option value="single">Single Instant Lock (1-shot)</option>
+              <option value="timed">Timed Record (N Sec)</option>
+              <option value="live">Continuous Live Stream</option>
+            </select>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:4px">
+            <span style="font-size:11px;color:var(--ink-3)">Freq (Hz):</span>
+            <input id="co-freq" value="2437000000" style="width:105px;padding:3px 6px;font-size:11px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:2px" type="number">
+          </div>
+
+          <div id="co-dur-wrap" style="display:none;align-items:center;gap:4px">
+            <span style="font-size:11px;color:var(--ink-3)">Duration (s):</span>
+            <input id="co-dur" value="10" min="1" max="120" style="width:50px;padding:3px 6px;font-size:11px;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:2px" type="number">
+          </div>
+
+          <button id="btn-start-comint" class="minibtn" style="background:var(--s3);color:#fff">Start COMINT</button>
+          <button id="btn-stop-comint" class="minibtn" style="background:var(--s1);color:#fff">Stop COMINT</button>
+        </div>
+      </header>
+      <div class="radarwrap"><canvas id="radar"></canvas></div>
+      <div class="ackline" id="co-note">
+        Bearing is drawn when solver reports a valid fix. Select <strong>Single Instant Lock</strong> for a 1-shot capture or <strong>Timed Record</strong> for N-second capture.
+      </div>
+    </div>
+
+    <div class="card">
+      <header><h2>Detection</h2><span id="co-age" class="pill p-idle">NO DATA</span></header>
+      <div class="rows">
+        <div class="row"><span class="k">Carrier</span><span class="v" id="co-f">—</span></div>
+        <div class="row"><span class="k">Bearing</span><span class="v" id="co-doa">—</span></div>
+        <div class="row"><span class="k">Signal-to-noise</span><span class="v" id="co-snr">—</span></div>
+        <div class="row"><span class="k">Relative power</span><span class="v" id="co-pwr">—</span></div>
+        <div class="row"><span class="k">Bandwidth</span><span class="v" id="co-bw">—</span></div>
+        <div class="row"><span class="k">Modulation</span><span class="v" id="co-mod">—</span></div>
+        <div class="row"><span class="k">Classifier confidence</span><span class="v" id="co-conf">—</span></div>
+      </div>
+    </div>
+
+    <!-- Animated DOA Sweep & Multi-Frame Image Sequence Player (Replaces Waterfall Graph) -->
+    <div class="card">
+      <header style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+        <h2>DOA Sweep & Sequence <span class="hint">— animated playback</span></h2>
+        <div style="display:flex;gap:4px;align-items:center">
+          <button id="btn-seq-prev" class="minibtn">◀</button>
+          <button id="btn-seq-play" class="minibtn" style="background:var(--s3);color:#fff">▶ Play</button>
+          <button id="btn-seq-next" class="minibtn">▶</button>
+          <span id="seq-frame-info" class="pill p-idle" style="font-family:var(--mono);font-size:10px;padding:2px 6px">Frame 0/0</span>
+        </div>
+      </header>
+      
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+        <!-- Top: DOA Time-Series Sweep Trajectory Graph -->
+        <div class="chartwrap" style="height:110px;position:relative">
+          <canvas id="doa-sweep-canvas" style="width:100%;height:100%;display:block;background:var(--surface-2);border-radius:4px"></canvas>
+        </div>
+
+        <!-- Bottom: Animated Frame Snapshot (GIF-like viewer) -->
+        <div id="seq-img-frame" style="height:110px;background:#0f172a;border-radius:4px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden">
+          <img id="seq-img" src="" style="max-width:100%;max-height:100%;object-fit:contain;display:none">
+          <div id="seq-img-empty" style="color:var(--ink-3);font-size:10.5px;text-align:center;padding:8px">
+            No capture sequence loaded.<br><span style="opacity:0.75">Click <strong>'▶ Play'</strong> to simulate or <strong>'Start COMINT'</strong> to capture.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1">
+      <header><h2>Downlink catalogue <span class="hint">— SigMF, sweeps & products over Wi-Fi</span></h2>
+        <button id="mf-get" class="minibtn">Fetch</button></header>
+      <div class="scroll" style="max-height:260px"><table class="tbl" id="mf-tbl">
+        <thead><tr><th>File</th><th>Type</th><th>Size</th><th>SHA-256</th><th></th></tr></thead>
+        <tbody></tbody></table></div>
+      <div class="ackline" id="mf-note">Not fetched yet.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= COMMS ================= -->
+<section class="panel" id="p-comms">
+  <div class="grid">
+    <div class="card">
+      <header><h2>LoRa link</h2></header>
+      <div class="rows">
+        <div class="row"><span class="k">Frequency</span><span class="v">923.0<span class="u">MHz</span></span></div>
+        <div class="row"><span class="k">Spreading factor</span><span class="v" id="lo-sf">—</span></div>
+        <div class="row"><span class="k">Coding rate</span><span class="v" id="lo-cr">—</span></div>
+        <div class="row"><span class="k">TX power</span><span class="v" id="lo-pwr">—</span></div>
+        <div class="row"><span class="k">RSSI</span><span class="v" id="lo-rssi">—</span></div>
+        <div class="row"><span class="k">SNR</span><span class="v" id="lo-snr">—</span></div>
+      </div>
+    </div>
+    <div class="card" style="grid-column:span 2">
+      <header><h2>Ground track <span class="hint">— equirectangular, offline</span></h2></header>
+      <canvas id="map" style="width:100%;height:clamp(240px,38vh,420px);display:block;
+        background:var(--surface-2);border-radius:3px"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--s2);border-radius:50%;width:8px;height:8px"></i>Spacecraft</span>
+        <span><i style="background:var(--s1)"></i>Track</span>
+        <span style="color:var(--ink-3)" id="map-note">no fix — showing last known position</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <header><h2>GNSS <span class="hint">— NEO-6M</span></h2></header>
+      <div class="rows">
+        <div class="row"><span class="k">Fix</span><span class="v" id="gp-fix">—</span></div>
+        <div class="row"><span class="k">Satellites used</span><span class="v" id="gp-sat">—</span></div>
+        <div class="row"><span class="k">Satellites in view</span><span class="v" id="gp-view">—</span></div>
+        <div class="row"><span class="k">Latitude</span><span class="v" id="gp-lat">—</span></div>
+        <div class="row"><span class="k">Longitude</span><span class="v" id="gp-lon">—</span></div>
+        <div class="row"><span class="k">Altitude</span><span class="v" id="gp-alt">—</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <header><h2>Frame accounting</h2></header>
+      <div class="rows">
+        <div class="row"><span class="k">Frames received</span><span class="v" id="co-pkt">0</span></div>
+        <div class="row"><span class="k">CRC rejects</span><span class="v" id="co-crc">0</span></div>
+        <div class="row"><span class="k">Commands uplinked</span><span class="v" id="co-cmd">0</span></div>
+        <div class="row"><span class="k">Serial port</span><span class="v" id="co-port">—</span></div>
+      </div>
+    </div>
+    <div class="card">
+      <header><h2>Last raw frame</h2></header>
+      <div id="co-hex" style="font-family:var(--mono);font-size:11px;color:var(--ink-3);word-break:break-all;line-height:1.7">—</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EVENTS ================= -->
+<section class="panel" id="p-events">
+  <div class="grid wide">
+    <div class="card">
+      <header><h2>Onboard events <span class="hint">— PUS service 5</span></h2></header>
+      <div class="evt" id="ev-list"><div class="empty">No events received.</div></div>
+    </div>
+    <div class="card">
+      <header><h2>Ground station log</h2></header>
+      <div id="console"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TELECOMMANDS ================= -->
+<section class="panel" id="p-tc">
+  <div class="card" style="margin-bottom:14px">
+    <header><h2>Manual uplink</h2><span id="tc-mode" class="pill p-idle">MODE UNKNOWN</span></header>
+    <div class="sendbar">
+      <input id="tc-raw" placeholder="TC PING 42" autocomplete="off" spellcheck="false">
+      <button id="tc-send">Uplink</button>
+    </div>
+    <div class="ackline" id="tc-ack">No telecommand verification received yet.</div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <header><h2>Uplink log <span class="hint">— what the spacecraft acknowledged receiving</span></h2></header>
+    <div class="scroll"><table class="tbl" id="tc-log">
+      <thead><tr><th>PKT</th><th>Command</th><th>ID</th><th>Accepted</th><th>Executed</th><th>Failure</th></tr></thead>
+      <tbody></tbody></table></div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <header><h2>Payload command lifecycle <span class="hint">— four acknowledgements per command</span></h2></header>
+    <div class="scroll"><table class="tbl" id="pc-log">
+      <thead><tr><th>Seq</th><th>Stage</th><th>Status</th><th>Detail</th><th>Updated</th></tr></thead>
+      <tbody></tbody></table></div>
+    <div class="ackline">
+      The Pi reports RECEIVED, STARTED, RUNNING and COMPLETED for every command.
+      Rows are keyed on sequence number and update in place rather than appending.
+    </div>
+  </div>
+  <div class="card"><div id="tc-groups"></div></div>
+</section>
+
+<!-- ================= REFERENCE ================= -->
+<section class="panel" id="p-help">
+  <div class="card" style="margin-bottom:14px">
+    <header><h2>How this ground station works</h2></header>
+    <div class="ackline" style="border-left-color:var(--accent)">
+      Two links carry everything. <strong>LoRa</strong> (923 MHz, SF7) carries telemetry and
+      telecommands continuously — it is the link that always works. <strong>Wi-Fi</strong> carries
+      only bulk imagery and video, is off by default, and is switched on automatically when you
+      press <em>Download payload data</em>, then switched off again.
+    </div>
+    <div class="rows" style="margin-top:12px">
+      <div class="row"><span class="k">Uplink path</span><span class="v">dashboard → GS Heltec → LoRa → satellite Heltec → OBC → Pi 5</span></div>
+      <div class="row"><span class="k">Telemetry path</span><span class="v">Pi 5 → OBC → CCSDS → satellite Heltec → LoRa → GS Heltec → this page</span></div>
+      <div class="row"><span class="k">Imagery path</span><span class="v">Pi 5 Wi-Fi → laptop (on demand only)</span></div>
+      <div class="row"><span class="k">Clock</span><span class="v">displayed in PKT (UTC+5); the spacecraft runs on UTC</span></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:14px">
+    <header><h2>Reading the dashboard</h2></header>
+    <div class="scroll"><table class="tbl">
+      <thead><tr><th>If you see</th><th>It means</th></tr></thead>
+      <tbody>
+        <tr><td style="text-align:left"><span class="pill p-good">capturing</span></td><td style="text-align:left">A real bladeRF is streaming.</td></tr>
+        <tr><td style="text-align:left"><span class="pill p-warn">SYNTHETIC (no radio)</span></td><td style="text-align:left"><strong>No SDR is attached.</strong> Detections, bearings and modulation classes are simulated — do not trust them as measurements.</td></tr>
+        <tr><td style="text-align:left"><span class="pill p-good">SUN ACQUIRED</span></td><td style="text-align:left">Sun sensor has a valid bearing.</td></tr>
+        <tr><td style="text-align:left"><span class="pill p-idle">ECLIPSE</span></td><td style="text-align:left">All four photodiodes dark — no bearing is reported rather than a misleading 0°.</td></tr>
+        <tr><td style="text-align:left">&mdash;</td><td style="text-align:left">No data has arrived for that field yet. A real zero is shown as <code>0</code>.</td></tr>
+        <tr><td style="text-align:left"><span class="pill p-idle">NO LOCK</span></td><td style="text-align:left">A signal was seen but the direction solver did not converge.</td></tr>
+        <tr><td style="text-align:left">(unsolicited)</td><td style="text-align:left">The spacecraft acted on a command this station did not send — e.g. after an OBC reboot.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+
+  <div class="card">
+    <header><h2>Telecommand reference <span class="hint">— every command this station can send</span></h2>
+      <input id="hp-find" class="minibtn" style="min-width:150px" placeholder="filter…"></header>
+    <div class="scroll" style="max-height:60vh"><table class="tbl" id="hp-tbl">
+      <thead><tr><th>ID</th><th>Command</th><th>What it does</th><th>Argument</th></tr></thead>
+      <tbody></tbody></table></div>
+    <div class="ackline">Generated from the same catalogue the Telecommands tab uses, so it cannot drift out of date.</div>
+  </div>
+</section>
+
+<!-- ================= TASK 3: PAYLOAD CHAIN ================= -->
+<section class="panel" id="p-chain">
+  <iframe class="embed" data-src="/payload_chain.html?embed=1" title="Payload chain"></iframe>
+</section>
+
+<!-- ================= TASK 5: HK SERVICE ================= -->
+<section class="panel" id="p-hksvc">
+  <iframe class="embed" data-src="/hk.html?embed=1" title="Housekeeping service"></iframe>
+</section>
+
+<!-- ================= TASKS 8-10: ADCS LOGGER ================= -->
+<section class="panel" id="p-adcslog">
+  <div class="grid wide">
+    <div class="card">
+      <header><h2>High-rate BNO055 logger <span class="hint">— TC 0x47 ADCS_LOG</span></h2></header>
+      <div class="frow">
+        <label class="fld">Rate (Hz)<select id="al-rate"><option>25</option><option selected>100</option><option>50</option><option>200</option></select></label>
+        <label class="fld">Duration (s)<input id="al-dur" type="number" min="1" max="1800" value="300" style="width:90px"></label>
+        <label class="fld">Destination<select id="al-flags"><option value="1">SD card</option><option value="2">USB console</option><option value="3">SD + console</option></select></label>
+        <button class="btn-nust" id="al-start">Start logging</button>
+        <button class="tab" style="border:1px solid var(--line);border-radius:3px" id="al-stop">Stop</button>
+      </div>
+      <div class="note" id="al-out" style="margin-top:10px"></div>
+      <p class="note">Each sample is one burst of the BNO055 data block: raw accel, gyro, mag and the chip's own
+        fusion (quaternion, Euler, gravity) from the same cycle. Files land on the OBC SD card as
+        <b>ADCSnnn.CSV</b>; console output is captured with <span style="font-family:var(--mono)">tools/adcs_capture.py</span>.</p>
+    </div>
+    <div class="card">
+      <header><h2>Flight profile for Tasks 8, 9, 10</h2></header>
+      <ol class="note" style="margin:0;padding-left:18px">
+        <li>Wait for BNO055 calibration 3/3/3/3 (Sensors tab).</li>
+        <li>10–15 s hover, level — calibrates R and the gyro-bias reference.</li>
+        <li>Slow rotations in place (roll, pitch, yaw ±20°).</li>
+        <li><b>≥ 60 s hover-and-hold</b> — Task 8 drift fit, Task 9 bias check.</li>
+        <li>Fast rotations in place (no translation).</li>
+        <li>10–20 s hold, then stop and copy the CSV off the SD card.</li>
+      </ol>
+      <p class="note">Analysis: <span style="font-family:var(--mono)">Task08_09_10_ADCS/run_all.sh ADCSnnn.CSV</span> →
+        drift (T8), complementary + Kalman vs BNO055 (T9), gyro-free rate Kalman (T10).</p>
+    </div>
+    <div class="card">
+      <header><h2>Logger events <span class="hint">— from the OBC</span></h2></header>
+      <div class="evt" id="al-events"><div class="empty">No ADCS log events yet.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= TASKS 11-13: PAYLOAD ANALYTICS ================= -->
+<section class="panel" id="p-analytics">
+  <div class="card" style="margin-bottom:14px">
+    <header><h2>Onboard payload analytics <span class="hint">— products received over Wi-Fi with their metadata</span></h2>
+      <button class="btn-nust" id="an-refresh">Refresh</button></header>
+    <div class="frow note">
+      <span><span class="tagx t-det">T11</span> vehicle detection (YOLOv8n on the Pi 5)</span>
+      <span><span class="tagx t-warm">T12</span> thermal anomaly regions (warm/dry, burning)</span>
+      <span><span class="tagx t-fus">T13</span> RGB + thermal fusion classes</span>
+    </div>
+  </div>
+  <div class="gal" id="an-gal"><div class="empty">No payload products yet.</div></div>
+</section>
+</main>
+
+<script>
+"use strict";
+/* ===========================================================================
+   State, history buffers and helpers
+   ======================================================================== */
+const $  = (s, r=document) => r.querySelector(s);
+const $$ = (s, r=document) => [...r.querySelectorAll(s)];
+const CAP = 240;                       // ~4 min at 1 Hz
+let T = {};                            // latest telemetry snapshot
+let health = {};
+
+const SERIES = {
+  press:[[]], btemp:[[]], batv:[[]], obct:[[]], obct2:[[]],
+  accel:[[],[],[]], gyro:[[],[],[]], quat:[[],[],[],[]], pi:[[],[],[]],
+};
+const CH = {
+  press:{keys:["hPa"],           cols:["--s1"], fmt:v=>v.toFixed(2)},
+  btemp:{keys:["°C"],            cols:["--s2"], fmt:v=>v.toFixed(2)},
+  batv :{keys:["V"],             cols:["--s1"], fmt:v=>v.toFixed(2)},
+  obct :{keys:["°C"],            cols:["--s2"], fmt:v=>v.toFixed(2)},
+  accel:{keys:["X","Y","Z"],     cols:["--s1","--s2","--s3"], fmt:v=>v.toFixed(0)+" mg"},
+  gyro :{keys:["X","Y","Z"],     cols:["--s1","--s2","--s3"], fmt:v=>v.toFixed(2)+" °/s"},
+  quat :{keys:["qw","qx","qy","qz"], cols:["--s1","--s2","--s3","--s4"], fmt:v=>v.toFixed(4)},
+  pi   :{keys:["CPU %","Mem %","CPU °C"], cols:["--s1","--s2","--s3"], fmt:v=>v.toFixed(0)},
+  obct2:{keys:["°C"],            cols:["--s2"], fmt:v=>v.toFixed(2)},
+};
+const push = (name, vals) => {
+  const s = SERIES[name];
+  vals.forEach((v,i)=>{ if(!s[i]) s[i]=[]; s[i].push(v); if(s[i].length>CAP) s[i].shift(); });
+};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const num = (v,d=2) => (v===null||v===undefined||Number.isNaN(v)) ? "—" : Number(v).toFixed(d);
+const esc = s => String(s).replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const setTxt = (id,v) => { const e=$("#"+id); if(e) e.textContent = v; };
+const setHTML = (id,v) => { const e=$("#"+id); if(e) e.innerHTML = v; };
+const unit = (v,u) => `${v}<span class="u">${u}</span>`;
+/* Pakistan Standard Time = UTC+05:00, no daylight saving. The spacecraft
+   clock stays UTC (as it must — CCSDS timestamps are UTC), so this converts
+   only for display. Anything shown to the operator is local; anything on the
+   wire remains UTC. */
+const PKT_OFFSET_MIN = 5 * 60;
+const archiveStartLabel = (name) => {
+  const m = /(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z/.exec(name || "");
+  if (!m) return "—";
+  const d = new Date(Date.UTC(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]));
+  const p = toPKT(d).toISOString();
+  return `${p.substr(0,10)}  ${p.substr(11,8)} PKT`;
+};
+const toPKT = (d) => new Date(d.getTime() + PKT_OFFSET_MIN * 60000);
+const pktClock = (d = new Date()) => toPKT(d).toISOString().substr(11, 8);
+const pktStamp = (iso) => {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? String(iso).substr(11, 8) : toPKT(d).toISOString().substr(11, 8);
+};
+const fmtUptime = sec => {
+  sec = Math.max(0, Math.floor(sec));
+  const d = Math.floor(sec/86400), h = Math.floor(sec%86400/3600);
+  const m = Math.floor(sec%3600/60), ss = sec%60;
+  const p = n => String(n).padStart(2,"0");
+  return (d ? d+"d " : "") + `${p(h)}:${p(m)}:${p(ss)}`;
+};
+/* Radar needle state. radarShown chases radarTarget so a new bearing eases
+   into place instead of snapping, which makes a jittery solver readable. */
+let radarTarget = 0, radarShown = 0, radarLive = false;
+
+/* ---------- tabs ----------
+   The selected tab lives in the URL hash so an operator can bookmark or share
+   "the sensors view" and land straight on it after a reload. */
+function selectTab(name, push=true){
+  const t = $$(".tab").find(x=>x.dataset.p===name) || $$(".tab")[0];
+  $$(".tab").forEach(x=>x.setAttribute("aria-selected", String(x===t)));
+  $$(".panel").forEach(p=>p.classList.toggle("on", p.id === "p-"+t.dataset.p));
+  if (t.dataset.p === "events"){ $("#evtbadge").hidden = true; unseen = 0; }
+  const fr = document.querySelector("#p-" + t.dataset.p + " iframe[data-src]");
+  if (fr && !fr.src) fr.src = fr.dataset.src;
+  if (t.dataset.p === "analytics") loadAnalytics();
+  if (t.dataset.p === "adcslog") renderAdcsEvents();
+  if (push && location.hash.slice(1) !== t.dataset.p) location.hash = t.dataset.p;
+  drawAll();
+}
+$$(".tab").forEach(t => t.addEventListener("click", ()=>selectTab(t.dataset.p)));
+window.addEventListener("hashchange", ()=>selectTab(location.hash.slice(1)||"overview", false));
+
+/* ---------- values / graphs switch ----------
+   Each card owns its own switch; the choice is per card, not global, because
+   an operator usually wants one thing plotted and the rest as numbers. */
+$$(".seg").forEach(seg => seg.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const base = seg.dataset.for;
+  $$("button", seg).forEach(x => x.setAttribute("aria-pressed", String(x===b)));
+  $(`[data-view="${base}-val"]`).hidden = b.dataset.v !== "val";
+  $(`[data-view="${base}-gr"]`).hidden  = b.dataset.v !== "gr";
+  drawAll();
+}));
+
+/* ===========================================================================
+   Line charts — canvas, crosshair + tooltip, 2px marks, recessive grid
+   ======================================================================== */
+function drawChart(cv){
+  const name = cv.dataset.chart, spec = CH[name], data = SERIES[name];
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  cv.width = w*dpr; cv.height = h*dpr;
+  const g = cv.getContext("2d");
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,w,h);
+
+  const L=42, R=8, Tp=10, B=18;
+  const pw = w-L-R, ph = h-Tp-B;
+  const n = Math.max(...data.map(s=>s.length), 0);
+
+  if (n < 2){
+    g.fillStyle = css("--ink-3"); g.font = "12px "+css("--sans");
+    g.textAlign="center"; g.fillText("Waiting for telemetry…", w/2, h/2);
+    return;
+  }
+  let lo=Infinity, hi=-Infinity;
+  data.forEach(s=>s.forEach(v=>{ if(v<lo)lo=v; if(v>hi)hi=v; }));
+  if (!isFinite(lo)||!isFinite(hi)){ lo=0; hi=1; }
+  if (hi-lo < 1e-9){ hi=lo+1; lo-=1; }
+  const pad=(hi-lo)*0.12; lo-=pad; hi+=pad;
+  const X = i => L + (pw*i)/(n-1);
+  const Y = v => Tp + ph - ((v-lo)/(hi-lo))*ph;
+
+  // recessive grid + axis labels
+  g.strokeStyle = css("--line-soft"); g.lineWidth = 1;
+  g.fillStyle = css("--ink-3"); g.font = "10px "+css("--mono"); g.textAlign="right";
+  for (let k=0;k<=3;k++){
+    const v = lo + (hi-lo)*k/3, y = Math.round(Y(v))+0.5;
+    g.beginPath(); g.moveTo(L,y); g.lineTo(w-R,y); g.stroke();
+    g.fillText(Math.abs(v)>=1000 ? v.toFixed(0) : v.toFixed(2), L-6, y+3);
+  }
+
+  data.forEach((s,si)=>{
+    if (s.length<2) return;
+    g.strokeStyle = css(spec.cols[si]); g.lineWidth = 2;
+    g.lineJoin="round"; g.lineCap="round";
+    g.beginPath();
+    const off = n - s.length;
+    s.forEach((v,i)=>{ const x=X(i+off), y=Y(v); i? g.lineTo(x,y) : g.moveTo(x,y); });
+    g.stroke();
+    // emphasised endpoint
+    const lx = X(n-1), ly = Y(s[s.length-1]);
+    g.fillStyle = css(spec.cols[si]);
+    g.beginPath(); g.arc(lx,ly,3,0,7); g.fill();
+    g.strokeStyle = css("--surface"); g.lineWidth=2; g.stroke();
+  });
+
+  cv._geo = {L,R,Tp,B,pw,ph,n,lo,hi,X,Y};
+}
+
+function wireHover(cv){
+  const tip = cv.parentElement.querySelector(".tip");
+  cv.addEventListener("mousemove", e=>{
+    const geo = cv._geo; if(!geo){ tip.style.opacity=0; return; }
+    const r = cv.getBoundingClientRect();
+    const mx = e.clientX - r.left;
+    let i = Math.round((mx - geo.L)/(geo.pw/(geo.n-1)));
+    i = Math.max(0, Math.min(geo.n-1, i));
+    const name = cv.dataset.chart, spec = CH[name], data = SERIES[name];
+    const parts = data.map((s,si)=>{
+      const off = geo.n - s.length, v = s[i-off];
+      return v===undefined ? null : `<span style="color:${css(spec.cols[si])}">■</span> ${spec.keys[si]} ${spec.fmt(v)}`;
+    }).filter(Boolean);
+    if (!parts.length){ tip.style.opacity=0; return; }
+    tip.innerHTML = parts.join("<br>");
+    tip.style.opacity = 1;
+    const tw = tip.offsetWidth;
+    tip.style.left = Math.min(Math.max(geo.X(i)-tw/2, 2), cv.clientWidth-tw-2) + "px";
+    tip.style.top = "4px";
+    drawChart(cv);
+    const g = cv.getContext("2d");
+    g.strokeStyle = css("--ink-3"); g.lineWidth=1; g.setLineDash([3,3]);
+    g.beginPath(); g.moveTo(geo.X(i),geo.Tp); g.lineTo(geo.X(i),geo.Tp+geo.ph); g.stroke();
+    g.setLineDash([]);
+  });
+  cv.addEventListener("mouseleave", ()=>{ tip.style.opacity=0; drawChart(cv); });
+}
+
+/* ===========================================================================
+   Polar direction-of-arrival plot
+
+   Same instrument language as the strip charts: DPR-scaled, drawn from the
+   CSS tokens, no external library. The sweep is a slow ornament — the datum
+   is the needle, and it is only drawn solid when the solver has a lock.
+   ======================================================================== */
+let radarSweep = 0;
+
+function drawRadar(){
+  const cv = $("#radar");
+  if (!cv || cv.offsetParent === null) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  cv.width = w*dpr; cv.height = h*dpr;
+  const g = cv.getContext("2d");
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,w,h);
+
+  const cx = w/2, cy = h/2, r = Math.min(w,h)/2 - 22;
+  if (r <= 0) return;
+
+  const line = css("--line"), ink3 = css("--ink-3"), accent = css("--accent");
+
+  // range rings
+  g.strokeStyle = line; g.lineWidth = 1;
+  [0.25,0.5,0.75,1].forEach(f=>{
+    g.beginPath(); g.arc(cx,cy,r*f,0,Math.PI*2); g.stroke();
+  });
+
+  // bearing spokes every 30 deg, cardinals labelled
+  g.font = "10px " + css("--mono").split(",")[0];
+  g.textAlign = "center"; g.textBaseline = "middle";
+  for (let deg=0; deg<360; deg+=30){
+    const a = (deg-90) * Math.PI/180;
+    g.strokeStyle = (deg%90===0) ? line : css("--line-soft");
+    g.beginPath();
+    g.moveTo(cx + r*0.12*Math.cos(a), cy + r*0.12*Math.sin(a));
+    g.lineTo(cx + r*Math.cos(a),      cy + r*Math.sin(a));
+    g.stroke();
+    if (deg%90===0){
+      g.fillStyle = ink3;
+      g.fillText(String(deg)+"\u00B0", cx + (r+12)*Math.cos(a), cy + (r+12)*Math.sin(a));
+    }
+  }
+
+  // sweep, faint enough to read the needle through it
+  radarSweep = (radarSweep + 0.012) % (Math.PI*2);
+  const grd = g.createRadialGradient(cx,cy,0,cx,cy,r);
+  grd.addColorStop(0, "rgba(57,135,229,0.16)");
+  grd.addColorStop(1, "rgba(57,135,229,0)");
+  g.fillStyle = grd;
+  g.beginPath(); g.moveTo(cx,cy);
+  g.arc(cx,cy,r,radarSweep,radarSweep+0.42); g.closePath(); g.fill();
+
+  // needle eases toward the reported bearing
+  radarShown += (radarTarget - radarShown) * 0.12;
+  const a = (radarShown-90) * Math.PI/180;
+  const tx = cx + r*0.92*Math.cos(a), ty = cy + r*0.92*Math.sin(a);
+
+  g.strokeStyle = radarLive ? css("--good") : ink3;
+  g.lineWidth = radarLive ? 2 : 1;
+  if (!radarLive) g.setLineDash([4,4]);
+  g.beginPath(); g.moveTo(cx,cy); g.lineTo(tx,ty); g.stroke();
+  g.setLineDash([]);
+
+  if (radarLive){
+    g.fillStyle = css("--good");
+    g.beginPath(); g.arc(tx,ty,3.5,0,Math.PI*2); g.fill();
+    g.strokeStyle = css("--good"); g.lineWidth = 1;
+    g.beginPath(); g.arc(tx,ty,9,0,Math.PI*2); g.stroke();
+    g.fillStyle = css("--ink");
+    g.fillText((radarShown>0?"+":"") + radarShown.toFixed(1) + "\u00B0", cx, cy - r - 10);
+  } else {
+    g.fillStyle = ink3;
+    g.fillText("NO LOCK", cx, cy - r - 10);
+  }
+
+  // boresight marker
+  g.fillStyle = accent;
+  g.beginPath(); g.arc(cx,cy,2.5,0,Math.PI*2); g.fill();
+}
+/* The sweep has to animate independently of telemetry arrival, which is
+   only ~1 Hz — otherwise it would step round the dial once a second. */
+setInterval(drawRadar, 40);
+
+let doaSweepHistory = []; // [{t: 0, doa: -45, img: "..."}, ...]
+let seqPlayIndex = 0;
+let seqIsPlaying = false;
+let seqTimer = null;
+
+function addDoaSweepPoint(doa, imgUrl) {
+  if (doa == null) return;
+  const nowSec = doaSweepHistory.length * 1.0;
+  doaSweepHistory.push({
+    t: nowSec,
+    doa: doa,
+    img: imgUrl || null
+  });
+  if (doaSweepHistory.length > 60) doaSweepHistory.shift();
+  drawDoaSweepGraph();
+}
+
+function drawDoaSweepGraph() {
+  const cv = $("#doa-sweep-canvas");
+  if (!cv || cv.offsetParent === null) return;
+  const dpr = window.devicePixelRatio || 1;
+  const w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  cv.width = w * dpr; cv.height = h * dpr;
+  const g = cv.getContext("2d");
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+
+  const pad = 24;
+  const cx = w / 2, cy = h / 2;
+
+  // Background Grid Lines (-90°, 0°, +90°)
+  g.strokeStyle = css("--line-soft"); g.lineWidth = 0.8;
+  [-90, -45, 0, 45, 90].forEach(deg => {
+    const y = cy - (deg / 90) * (cy - pad);
+    g.beginPath(); g.moveTo(pad, y); g.lineTo(w - pad, y); g.stroke();
+    g.fillStyle = css("--ink-3"); g.font = "9px " + css("--mono");
+    g.fillText((deg > 0 ? "+" : "") + deg + "°", 4, y + 3);
+  });
+
+  if (!doaSweepHistory.length) {
+    g.fillStyle = css("--ink-3"); g.font = "10.5px " + css("--sans");
+    g.textAlign = "center";
+    g.fillText("Awaiting COMINT capture sweep data...", cx, cy);
+    return;
+  }
+
+  // Plot DOA trajectory line
+  const n = doaSweepHistory.length;
+  const stepX = (w - pad * 2) / Math.max(1, n - 1);
+
+  g.strokeStyle = css("--s3"); g.lineWidth = 2;
+  g.beginPath();
+  doaSweepHistory.forEach((pt, i) => {
+    const x = pad + i * stepX;
+    const y = cy - (pt.doa / 90) * (cy - pad);
+    if (i === 0) g.moveTo(x, y);
+    else g.lineTo(x, y);
+  });
+  g.stroke();
+
+  // Plot active frame playhead marker
+  if (seqPlayIndex >= 0 && seqPlayIndex < n) {
+    const activePt = doaSweepHistory[seqPlayIndex];
+    const px = pad + seqPlayIndex * stepX;
+    const py = cy - (activePt.doa / 90) * (cy - pad);
+
+    g.fillStyle = css("--good");
+    g.beginPath(); g.arc(px, py, 5, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.stroke();
+  }
+}
+
+function updateSeqFrameDisplay() {
+  const n = doaSweepHistory.length;
+  const info = $("#seq-frame-info");
+  const imgEl = $("#seq-img");
+  const emptyEl = $("#seq-img-empty");
+
+  if (!n) {
+    if (info) info.textContent = "Frame 0/0";
+    if (imgEl) imgEl.style.display = "none";
+    if (emptyEl) emptyEl.style.display = "block";
+    return;
+  }
+
+  if (seqPlayIndex >= n) seqPlayIndex = 0;
+  if (seqPlayIndex < 0) seqPlayIndex = n - 1;
+
+  const cur = doaSweepHistory[seqPlayIndex];
+  if (info) info.textContent = `Frame ${seqPlayIndex + 1}/${n} (${cur.doa > 0 ? "+" : ""}${cur.doa.toFixed(1)}°)`;
+
+  if (cur.img) {
+    if (imgEl) { imgEl.src = cur.img; imgEl.style.display = "block"; }
+    if (emptyEl) emptyEl.style.display = "none";
+  } else {
+    if (imgEl) imgEl.style.display = "none";
+    if (emptyEl) {
+      emptyEl.style.display = "block";
+      emptyEl.innerHTML = `DOA Angle: <strong>${cur.doa > 0 ? "+" : ""}${cur.doa.toFixed(1)}°</strong><br><span style="opacity:0.75">Time t = ${cur.t.toFixed(1)}s</span>`;
+    }
+  }
+
+  // Synchronize DOA radar needle with frame playhead
+  radarTarget = cur.doa;
+  radarLive = true;
+  drawDoaSweepGraph();
+}
+
+function toggleSeqPlay() {
+  const btn = $("#btn-seq-play");
+  if (seqIsPlaying) {
+    seqIsPlaying = false;
+    if (seqTimer) clearInterval(seqTimer);
+    if (btn) btn.textContent = "▶ Play";
+  } else {
+    if (!doaSweepHistory.length) generateDemoSweepSequence();
+    seqIsPlaying = true;
+    if (btn) btn.textContent = "❚❚ Pause";
+    seqTimer = setInterval(() => {
+      seqPlayIndex = (seqPlayIndex + 1) % doaSweepHistory.length;
+      updateSeqFrameDisplay();
+    }, 600);
+  }
+}
+
+function generateDemoSweepSequence() {
+  doaSweepHistory = [];
+  const angles = [-52.5, -41.0, -28.5, -12.0, 0.5, +15.2, +29.0, +42.5, +58.0, +65.2];
+  const images = (T.images || []).map(img => "/api/downlink_file/" + encodeURIComponent(img.filename || img.name));
+  
+  angles.forEach((ang, i) => {
+    doaSweepHistory.push({
+      t: i * 1.0,
+      doa: ang,
+      img: images.length ? images[i % images.length] : null
+    });
+  });
+  seqPlayIndex = 0;
+  updateSeqFrameDisplay();
+}
+
+function drawAll(){
+  $$("canvas[data-chart]").forEach(cv=>{
+    if (cv.offsetParent !== null) drawChart(cv);
+  });
+  drawAttitude();
+  drawMap();
+  drawRadar();
+  drawDoaSweepGraph();
+}
+window.addEventListener("resize", drawAll);
+
+/* ===========================================================================
+   3D attitude — 3U CubeSat in scene hierarchy.
+   ======================================================================== */
+const CUBE = (()=>{
+  const x=0.6, y=0.6, z=1.8; // 3U CubeSat dimensions (1.2 x 1.2 x 3.6)
+  const v = [[-x,-y,-z],[x,-y,-z],[x,y,-z],[-x,y,-z],[-x,-y,z],[x,-y,z],[x,y,z],[-x,y,z]];
+  const f = [
+    {i:[0,1,2,3], fill:"#0f172a", border:"#38bdf8", label:"−Z (Antenna)"},
+    {i:[4,7,6,5], fill:"#1e293b", border:"#38bdf8", label:"+Z (Optics)"},
+    {i:[0,4,5,1], fill:"#1e1b4b", border:"#fbbf24", label:"−Y (Solar Panel)"},
+    {i:[3,2,6,7], fill:"#1e1b4b", border:"#fbbf24", label:"+Y (Solar Panel)"},
+    {i:[0,3,7,4], fill:"#312e81", border:"#fbbf24", label:"−X (Solar Panel)"},
+    {i:[1,5,6,2], fill:"#312e81", border:"#fbbf24", label:"+X (Solar Panel)"},
+  ];
+  return {v,f};
+})();
+
+function qRot(q, p){
+  const [w,x,y,z] = q, [px,py,pz] = p;
+  const ix =  w*px + y*pz - z*py, iy =  w*py + z*px - x*pz;
+  const iz =  w*pz + x*py - y*px, iw = -x*px - y*py - z*pz;
+  return [
+    ix*w + iw*-x + iy*-z - iz*-y,
+    iy*w + iw*-y + iz*-x - ix*-z,
+    iz*w + iw*-z + ix*-y - iy*-x,
+  ];
+}
+
+/* Camera at (3.5, 2.5, 4.5) looking at the origin, world up = +Y.
+
+   The previous basis had CAM_U = [0.245, -0.907, 0.343] — a world-up vector
+   whose Y component pointed DOWN. Everything derived from it was mirrored
+   vertically: the floor grid rendered above the body, and the inertial
+   tripod drew +Yw toward the bottom of the screen. The basis below is the
+   textbook construction, so +Y is up by definition:
+
+       F = normalize(target - eye)
+       R = normalize(F x worldUp)
+       U = R x F                      -> U.y = +0.9158, i.e. up
+
+   Pulled in from 9.487 to 6.225 so the 3U body fills the card. */
+const CAM_POS  = [3.5, 2.5, 4.5];
+const CAM_DIST = 6.224950;
+
+const CAM_F = [-0.562254, -0.401610, -0.722897];
+const CAM_R = [ 0.789352,  0.000000, -0.613941];
+const CAM_U = [-0.246564,  0.915811, -0.317011];
+
+function drawAttitude(){
+  const cv = $("#att3d"); if (!cv || cv.offsetParent === null) return;
+
+  const dpr = window.devicePixelRatio||1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w||!h) return;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,w,h);
+
+  /* 0.16 puts the body plus its axis arrows and labels at ~82% x 63% of the
+     canvas — filling the card while leaving margin for the label text. */
+  const cx=w/2, cy=h/2, S=Math.min(w,h)*0.16;
+
+  // 3D Perspective Projection
+  const viewProj = p => {
+    const dx = p[0] - CAM_POS[0], dy = p[1] - CAM_POS[1], dz = p[2] - CAM_POS[2];
+    const vx = dx * CAM_R[0] + dy * CAM_R[1] + dz * CAM_R[2];
+    const vy = dx * CAM_U[0] + dy * CAM_U[1] + dz * CAM_U[2];
+    const vz = dx * CAM_F[0] + dy * CAM_F[1] + dz * CAM_F[2];
+
+    /* Perspective divide. CAM_F points FROM the camera TOWARD the origin, so
+       vz is POSITIVE in front of the camera (it equals CAM_DIST at the
+       origin). The old test `vz < -0.1 ? -vz : 0.1` therefore never matched
+       and every point was divided by the 0.1 clamp instead — a uniform
+       CAM_DIST/0.1 = 95x magnification that threw the whole scene several
+       thousand pixels off-canvas. Clamp small/negative vz to avoid a divide
+       blow-up for anything at or behind the camera plane. */
+    const fovScale = (CAM_DIST / (vz > 0.1 ? vz : 0.1)) * S;
+    return {
+      pt: [cx + vx * fovScale, cy - vy * fovScale],
+      depth: vz
+    };
+  };
+
+  /* Static horizontal reference floor: a constant-Y plane, so it is flat on
+     world X-Z with its normal along +Y, sitting beneath the spacecraft. */
+  const FY = -2.5, EXT = 4.5, STEP = 1.0;
+  const steps = Math.round((EXT*2)/STEP);
+
+  for (let k = 0; k <= steps; k++){
+    const t = -EXT + k*STEP;
+    const edge = (k === 0 || k === steps || k === steps/2);
+    g.strokeStyle = edge ? "#0284c7" : "#334155";
+    g.lineWidth = edge ? 1.4 : 0.8;
+    g.globalAlpha = edge ? 0.45 : 0.22;
+
+    let p1 = viewProj([t, FY, -EXT]).pt;
+    let p2 = viewProj([t, FY,  EXT]).pt;
+    g.beginPath(); g.moveTo(...p1); g.lineTo(...p2); g.stroke();
+
+    p1 = viewProj([-EXT, FY, t]).pt;
+    p2 = viewProj([ EXT, FY, t]).pt;
+    g.beginPath(); g.moveTo(...p1); g.lineTo(...p2); g.stroke();
+  }
+  g.globalAlpha = 1;
+
+  // Static World Frame Tripod (Bottom-Left Corner)
+  const refOrigin = [45, h - 40];
+  const refLen = 24;
+  const wWorld = [
+    {v:[1,0,0], c:"#ef4444", l:"+Xw"},
+    {v:[0,1,0], c:"#22c55e", l:"+Yw"}, // Green vertical axis points UP
+    {v:[0,0,1], c:"#3b82f6", l:"+Zw"}
+  ];
+  g.lineWidth = 2.0;
+  wWorld.forEach(a => {
+    const vx = a.v[0] * CAM_R[0] + a.v[1] * CAM_R[1] + a.v[2] * CAM_R[2];
+    const vy = a.v[0] * CAM_U[0] + a.v[1] * CAM_U[1] + a.v[2] * CAM_U[2];
+    const tx = refOrigin[0] + vx * refLen;
+    const ty = refOrigin[1] - vy * refLen;
+    g.strokeStyle = a.c;
+    g.beginPath(); g.moveTo(...refOrigin); g.lineTo(tx, ty); g.stroke();
+    g.fillStyle = a.c; g.font = "700 10px " + css("--mono");
+    g.fillText(a.l, tx + (vx >= 0 ? 5 : -14), ty - (vy >= 0 ? 4 : -8));
+  });
+
+  // Satellite Group (satGroup) centered at (0,0,0) - Quaternion applied to satellite
+  /* `??` only falls back on null/undefined, so an all-zero quaternion — what
+     arrives whenever the BNO055 is absent — passed straight through. qRot
+     then scales every vertex by |q|^2 = 0 and the spacecraft collapses to a
+     single point. Normalise, and fall back to identity when the norm is
+     degenerate, so "no attitude source" shows an un-rotated body instead of
+     nothing at all. */
+  const nav = T.nav || {};
+  let q = [nav.qw??1, nav.qx??0, nav.qy??0, nav.qz??0];
+  const qn = Math.hypot(q[0], q[1], q[2], q[3]);
+  const attValid = qn > 1e-6;
+  q = attValid ? q.map(c => c / qn) : [1, 0, 0, 0];
+
+  const rotWorld = CUBE.v.map(p => qRot(q, p));
+  const faces = CUBE.f.map(f => {
+    const ptsWorld = f.i.map(i => rotWorld[i]);
+    const projPts = ptsWorld.map(p => viewProj(p));
+    const depth = projPts.reduce((s, p) => s + p.depth, 0) / projPts.length;
+    return { ...f, projPts, depth, ptsWorld };
+  }).sort((a, b) => b.depth - a.depth);
+
+  faces.forEach(f => {
+    const p2 = f.projPts.map(p => p.pt);
+    g.beginPath(); p2.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.closePath();
+    
+    // Opaque, high-contrast face fills
+    g.fillStyle = f.fill;
+    g.globalAlpha = 0.88;
+    g.fill();
+
+    // Metallic chassis borders
+    g.globalAlpha = 1.0;
+    g.strokeStyle = f.border;
+    g.lineWidth = 2.4;
+    g.stroke();
+
+    /* Face labels are deliberately not drawn: six of them plus three axis
+       labels crowded the body and overlapped each other at most attitudes.
+       The face names stay in CUBE.f as documentation of the geometry. */
+  });
+
+  /* Body axes, standard RGB convention: red +X, green +Y, blue +Z. These are
+     the only labels drawn now. */
+  const AX = [
+    {v:[1.6, 0, 0], c:"#ef4444", l:"+X"},
+    {v:[0, 1.6, 0], c:"#22c55e", l:"+Y"},
+    {v:[0, 0, 2.5], c:"#3b82f6", l:"+Z"},
+  ];
+  const oWorld = qRot(q, [0, 0, 0]);
+  const o = viewProj(oWorld).pt;
+
+  AX.forEach(a => {
+    const t = viewProj(qRot(q, a.v)).pt;
+
+    /* Label anchor: extend the axis by 0.3 units in BODY space, then rotate
+       and project. Offsetting in 3D rather than by a fixed pixel count keeps
+       the gap consistent under perspective, and puts the text past the
+       arrowhead at every attitude instead of on top of the mesh. */
+    const len = Math.hypot(...a.v);
+    const lab = viewProj(qRot(q, a.v.map(c => c * (len + 0.3) / len))).pt;
+
+    // Thin shaft
+    g.strokeStyle = a.c; g.lineWidth = 1.8; g.globalAlpha = 1.0;
+    g.lineCap = "round";
+    g.beginPath(); g.moveTo(...o); g.lineTo(...t); g.stroke();
+
+    // Narrow arrowhead — the 2D stand-in for a cone
+    const ang = Math.atan2(t[1] - o[1], t[0] - o[0]);
+    const HL = 11, HW = Math.PI / 9;
+    g.fillStyle = a.c;
+    g.beginPath();
+    g.moveTo(t[0], t[1]);
+    g.lineTo(t[0] - HL * Math.cos(ang - HW), t[1] - HL * Math.sin(ang - HW));
+    g.lineTo(t[0] - HL * Math.cos(ang + HW), t[1] - HL * Math.sin(ang + HW));
+    g.closePath();
+    g.fill();
+
+    /* fillText is always screen-aligned on a 2D canvas, so labels are
+       billboarded and never skew — no sprite needed. The dark halo keeps
+       them readable where they cross the floor grid or a bright face. */
+    g.font = "700 12px " + css("--mono");
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.lineWidth = 3; g.strokeStyle = "rgba(2,6,23,0.85)";
+    g.strokeText(a.l, lab[0], lab[1]);
+    g.fillStyle = a.c;
+    g.fillText(a.l, lab[0], lab[1]);
+  });
+
+  /* Say so when the pose is not real. Without this the body sits at identity
+     and reads as a confident "level and pointing at the camera", which is
+     exactly the wrong thing to show when no attitude source is alive. */
+  if (!attValid){
+    g.globalAlpha = 1;
+    g.textAlign = "center"; g.textBaseline = "middle";
+    g.font = "700 12px " + css("--mono");
+    g.fillStyle = css("--warn") || "#fbbf24";
+    g.fillText("NO ATTITUDE SOURCE — body shown at identity", cx, 18);
+  }
+
+  requestAnimationFrame(drawAttitude);
+}
+
+/* ===========================================================================
+   Ground track map.
+
+   Deliberately not Leaflet: tile servers need internet, and a ground station
+   that only draws a map when online is not much of a ground station. This is
+   an equirectangular projection with a coarse coastline outline — enough to
+   place a position in the world, and it works on a bench with no network.
+   ======================================================================== */
+const COAST = [
+  // [lon,lat] rings, heavily simplified — recognition, not navigation
+  [[-168,65],[-160,71],[-140,70],[-125,70],[-95,74],[-80,73],[-60,66],[-56,52],[-66,45],
+   [-70,42],[-75,35],[-81,25],[-97,26],[-105,22],[-115,30],[-125,40],[-125,49],[-135,58],[-150,60],[-168,65]],
+  [[-82,9],[-77,8],[-72,11],[-62,10],[-50,0],[-38,-5],[-35,-8],[-40,-20],[-48,-25],[-58,-35],
+   [-62,-40],[-68,-55],[-75,-50],[-73,-40],[-71,-30],[-70,-18],[-77,-5],[-79,2],[-82,9]],
+  [[-10,36],[0,38],[10,37],[20,40],[28,41],[35,36],[35,31],[32,31],[25,32],[15,32],[10,34],[0,35],
+   [-6,36],[-10,36]],
+  [[-10,43],[0,49],[5,53],[10,55],[20,55],[30,60],[30,70],[20,70],[10,64],[5,58],[0,51],[-5,48],[-10,43]],
+  [[10,32],[20,32],[32,31],[35,15],[43,12],[51,12],[40,-5],[40,-15],[35,-25],[25,-34],[18,-34],
+   [12,-18],[9,-1],[3,5],[-5,5],[-16,13],[-17,21],[-10,28],[0,31],[10,32]],
+  [[30,70],[60,72],[90,76],[120,74],[150,72],[170,70],[180,66],[160,60],[140,55],[135,45],
+   [125,40],[120,32],[110,20],[100,10],[95,5],[80,8],[72,20],[68,25],[60,25],[50,28],[42,12],
+   [43,12],[35,15],[32,31],[35,36],[28,41],[35,45],[45,45],[55,55],[45,62],[30,70]],
+  [[113,-22],[130,-12],[142,-11],[153,-25],[150,-38],[140,-38],[130,-32],[115,-34],[113,-22]],
+  [[166,-46],[174,-41],[178,-38],[173,-35],[168,-44],[166,-46]],
+];
+
+const trackPts = [];
+function drawMap(){
+  const cv = $("#map"); if (!cv || cv.offsetParent === null) return;
+  const dpr = window.devicePixelRatio||1, w = cv.clientWidth, h = cv.clientHeight;
+  if (!w||!h) return;
+  cv.width=w*dpr; cv.height=h*dpr;
+  const g = cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,w,h);
+
+  const X = lon => (lon+180)/360*w, Y = lat => (90-lat)/180*h;
+
+  // graticule every 30 deg, equator and prime meridian emphasised
+  g.lineWidth=1;
+  for (let lon=-180; lon<=180; lon+=30){
+    g.strokeStyle = css(lon===0 ? "--line" : "--line-soft");
+    g.beginPath(); g.moveTo(X(lon),0); g.lineTo(X(lon),h); g.stroke();
+  }
+  for (let lat=-60; lat<=60; lat+=30){
+    g.strokeStyle = css(lat===0 ? "--line" : "--line-soft");
+    g.beginPath(); g.moveTo(0,Y(lat)); g.lineTo(w,Y(lat)); g.stroke();
+  }
+
+  g.strokeStyle = css("--ink-3"); g.lineWidth = 1.2; g.globalAlpha = .75;
+  COAST.forEach(ring=>{
+    g.beginPath();
+    ring.forEach((pt,i)=>{ const x=X(pt[0]), y=Y(pt[1]); i?g.lineTo(x,y):g.moveTo(x,y); });
+    g.stroke();
+  });
+  g.globalAlpha = 1;
+
+  const gps = T.gps || {};
+  const have = gps.lat != null && gps.lon != null && (gps.lat || gps.lon);
+  const note = $("#map-note");
+  if (!have){
+    if (note) note.textContent = "no position yet — GNSS has no fix";
+    g.fillStyle = css("--ink-3"); g.font = "12px "+css("--sans"); g.textAlign="center";
+    g.fillText("awaiting GNSS fix", w/2, h/2);
+    return;
+  }
+  if (note) note.textContent = gps.fix ? "live position" : "last known position (no current fix)";
+
+  if (trackPts.length && (trackPts.at(-1)[0]!==gps.lon || trackPts.at(-1)[1]!==gps.lat))
+    trackPts.push([gps.lon, gps.lat]);
+  else if (!trackPts.length) trackPts.push([gps.lon, gps.lat]);
+  if (trackPts.length > 500) trackPts.shift();
+
+  if (trackPts.length > 1){
+    g.strokeStyle = css("--s1"); g.lineWidth = 2; g.globalAlpha = .85;
+    g.beginPath();
+    trackPts.forEach((p,i)=>{ const x=X(p[0]), y=Y(p[1]); i?g.lineTo(x,y):g.moveTo(x,y); });
+    g.stroke(); g.globalAlpha = 1;
+  }
+
+  const px = X(gps.lon), py = Y(gps.lat);
+  g.strokeStyle = css("--s2"); g.lineWidth = 1.5; g.globalAlpha = .6;
+  g.beginPath(); g.arc(px,py,11,0,7); g.stroke(); g.globalAlpha = 1;
+  g.beginPath(); g.moveTo(px-16,py); g.lineTo(px-6,py); g.moveTo(px+6,py); g.lineTo(px+16,py);
+  g.moveTo(px,py-16); g.lineTo(px,py-6); g.moveTo(px,py+6); g.lineTo(px,py+16); g.stroke();
+  g.fillStyle = css("--s2");
+  g.beginPath(); g.arc(px,py,4,0,7); g.fill();
+
+  g.fillStyle = css("--ink"); g.font = "600 11px "+css("--mono"); g.textAlign="left";
+  const lbl = `${Math.abs(gps.lat).toFixed(4)}°${gps.lat>=0?"N":"S"}  ${Math.abs(gps.lon).toFixed(4)}°${gps.lon>=0?"E":"W"}`;
+  g.fillText(lbl, Math.min(px+20, w-140), py-8);
+}
+
+/* ---------- quaternion → euler, for the numeric readout ---------- */
+function euler(q){
+  const [w,x,y,z] = q;
+  const roll  = Math.atan2(2*(w*x + y*z), 1 - 2*(x*x + y*y));
+  const sp = 2*(w*y - z*x);
+  const pitch = Math.abs(sp) >= 1 ? Math.sign(sp)*Math.PI/2 : Math.asin(sp);
+  const yaw   = Math.atan2(2*(w*z + x*y), 1 - 2*(y*y + z*z));
+  const d = r => r*180/Math.PI;
+  return {roll:d(roll), pitch:d(pitch), yaw:d(yaw)};
+}
+
+/* ===========================================================================
+   Telecommand catalogue
+   ======================================================================== */
+/* Event names mirrored from pus.h so the raw-CCSDS path (which the browser
+   never sees) and this page agree on what an id means. */
+const TCG = [
+  {name:"Spacecraft control", note:"Mode changes take effect immediately and persist across a reboot.", cmds:[
+    {id:"0x30", cmd:"SET_MODE", label:"Set operating mode", sub:"0 nominal · 1 safe · 2 survival",
+     arg:{type:"select", opts:[["0","NOMINAL"],["1","SAFE"],["2","SURVIVAL"]], def:"0"}},
+    {id:"0x01", cmd:"REBOOT_OBC", label:"Reboot OBC", sub:"Time survives; the RTC keeps running", danger:true},
+    {id:"0x02", cmd:"REBOOT_HELTEC", label:"Reboot transceiver", sub:"Satellite radio board", danger:true},
+    {id:"0x07", cmd:"TIME_SYNC", label:"Sync clock", sub:"Sends the browser's current UTC", arg:{type:"now"}},
+    {id:"0x32", cmd:"SET_BATT_THRESH", label:"Safing thresholds", sub:"safe mV, survival mV",
+     arg:{type:"text", def:"13600 12800", w:"120px"}},
+  ]},
+  {
+    name: "Payload Telecommands",
+    note: "All payload instrument, observation, COMINT, safing, and downlink telecommands.",
+    isMasterGroup: true,
+    subgroups: [
+      {
+        subname: "Payload imaging",
+        note: "Artas payload command set — optical, thermal, and fusion imaging commands relayed verbatim over the binary ICD to the Pi 5.",
+        cmds: [
+          {id:"0x60", cmd:"GET_STATUS", label:"Request payload status", sub:"Immediate health snapshot"},
+          {id:"0x61", cmd:"CAPTURE_OPTICAL", label:"Capture still", sub:"Optical camera, JPEG to the Pi's card"},
+          {id:"0x64", cmd:"CAPTURE_THERMAL", label:"Capture thermal frame", sub:"32×24 MLX90640 matrix"},
+          {id:"0x70", cmd:"CAPTURE_FUSION", label:"Capture fusion frame", sub:"Thermal overlaid on optical"},
+          {id:"0x6B", cmd:"SET_TEMP_THRESH", label:"Set hotspot threshold", sub:"°C — drives the alert banner", arg:{type:"number", def:"45"}},
+          {id:"0x6C", cmd:"START_THERM_MON", label:"Start thermal monitor", sub:"Poll interval, seconds", arg:{type:"number", def:"5"}},
+          {id:"0x6D", cmd:"STOP_THERM_MON", label:"Stop thermal monitor", sub:"Ends autonomous polling"},
+        ]
+      },
+      {
+        subname: "Payload — SDR & COMINT",
+        note: "Retuning restarts an active capture. Recording is bounded so a stuck command cannot fill the card.",
+        cmds: [
+          {id:"0x20", cmd:"SDR_FREQ", label:"Set centre frequency", sub:"Hz", arg:{type:"number", def:"137500000", w:"122px"}},
+          {id:"0x23", cmd:"SDR_SCAN", label:"Sweep band", sub:"start stop step, in Hz", arg:{type:"text", def:"130000000 150000000 100000", w:"180px"}},
+          {id:"0x24", cmd:"SDR_RECORD", label:"Record IQ", sub:"Duration in seconds (max 10s)", arg:{type:"number", def:"10", max:10}},
+          {id:"0x65", cmd:"START_COMINT", label:"Start COMINT", sub:"Centre frequency, Hz", arg:{type:"number", def:"2437000000", w:"122px"}},
+          {id:"0x66", cmd:"STOP_COMINT", label:"Stop COMINT", sub:"Releases the SDR"},
+          {id:"0x6E", cmd:"START_SPECTRUM_SWEEP", label:"Sweep spectrum", sub:"start stop, in Hz", arg:{type:"text", def:"100000000 500000000", w:"180px"}},
+          {id:"0x6F", cmd:"START_TRIGGER_REC", label:"Triggered record", sub:"Records on energy detect (max 10s)", arg:{type:"number", def:"10", max:10}},
+          {id:"0x08", cmd:"PI5_CONTROL", label:"Pi action", sub:"0 shutdown · 2 SDR start · 3 SDR stop · 4 reboot",
+           arg:{type:"select", opts:[["2","SDR start"],["3","SDR stop"],["4","Reboot Pi"],["0","Shutdown Pi"]], def:"2"}},
+          {id:"0x33", cmd:"PI_POWER", label:"Pi power rail", sub:"Needs the EPS MOSFET fitted",
+           arg:{type:"select", opts:[["1","On"],["0","Off"]], def:"1"}, danger:true},
+        ]
+      },
+      {
+        subname: "Payload — mission & safing",
+        note: "ENTER_SAFE_MODE is honoured onboard: the payload refuses instrument commands until released.",
+        cmds: [
+          {id:"0x71", cmd:"RUN_MISSION_SEQ", label:"Run mission sequence", sub:"Named sequence, e.g. FULL_SURVEY", arg:{type:"text", def:"FULL_SURVEY", w:"140px"}},
+          {id:"0x72", cmd:"ABORT_MISSION", label:"Abort sequence", sub:"Stops the running sequence", danger:true},
+          {id:"0x69", cmd:"ENTER_SAFE_MODE", label:"Enter safe mode", sub:"Payload refuses instrument commands", danger:true},
+          {id:"0x6A", cmd:"EXIT_SAFE_MODE", label:"Exit safe mode", sub:"Returns the payload to normal"},
+          {id:"0x74", cmd:"SHUTDOWN", label:"Halt the payload", sub:"Clean shutdown — needs power cycle to return", danger:true},
+        ]
+      },
+      {
+        subname: "Payload — bulk downlink",
+        note: "Products travel over the payload's Wi-Fi server, never over LoRa.",
+        cmds: [
+          {id:"0x73", cmd:"GET_MANIFEST", label:"Request manifest", sub:"Catalogue with SHA-256 per file"},
+          {id:"0x67", cmd:"REQUEST_DATA_SVC", label:"Open data service", sub:"Brings up the Wi-Fi file server"},
+          {id:"0x68", cmd:"CLOSE_DATA_SVC", label:"Close data service", sub:"Shuts the Wi-Fi server down again"},
+        ]
+      }
+    ]
+  },
+  {name:"Data & diagnostics", note:"Answers arrive as PUS service 1 verification and service 5 event reports.", cmds:[
+    {id:"0x42", cmd:"SELF_TEST", label:"Run self test", sub:"Re-scans the I2C bus"},
+    {id:"0x43", cmd:"GET_BOOT_INFO", label:"Boot information", sub:"Reset reason and boot count"},
+    {id:"0x44", cmd:"SENSOR_RESET", label:"Reset sensors", sub:"Bitmap: 1 BNO · 2 BMP · 4 MPU · 8 mag", arg:{type:"text", def:"0x0F"}},
+    {id:"0x46", cmd:"MAG_SAMPLE", label:"Sample magnetometer", sub:"Drops fusion ~600 ms to read the field"},
+    {id:"0x40", cmd:"GET_FILE_LIST", label:"List stored files", sub:"Images and captures on the Pi"},
+    {id:"0x0A", cmd:"PING", label:"Ping", sub:"Connection test with echo id", arg:{type:"number", def:"42"}},
+    {id:"0x09", cmd:"REQUEST_HK", label:"Request housekeeping", sub:"Immediate HK packet"},
+  ]},
+  {name:"Communications", note:"TX inhibit keeps the receiver alive — the spacecraft stays commandable.", cmds:[
+    {id:"0x45", cmd:"TX_ENABLE", label:"Transmitter", sub:"Regulatory inhibit",
+     arg:{type:"select", opts:[["1","Enabled"],["0","Inhibited"]], def:"1"}, danger:true},
+    {id:"0x05", cmd:"SET_LORA", label:"Radio parameters", sub:"Both ends switch 3 s after ACK", arg:{type:"text", def:"SF=7 CR=5 PWR=14", w:"150px"}},
+    {id:"0x06", cmd:"GPS_POWER", label:"GNSS power", sub:"Vext rail to the NEO-6M", arg:{type:"select", opts:[["1","On"],["0","Off"]], def:"1"}},
+    {id:"0x0C", cmd:"ENABLE_TM", label:"Enable telemetry APID", sub:"apid, 0 or 1", arg:{type:"text", def:"0x210 1"}},
+    {id:"0x03", cmd:"SET_TM_RATE", label:"Telemetry rate", sub:"apid, period", arg:{type:"text", def:"0x210 1000"}},
+  ]},
+];
+
+function buildTC(){
+  const root = $("#tc-groups");
+
+  const renderCmd = c => {
+    let ctl = "";
+    if (c.arg?.type === "select")
+      ctl = `<select data-a>${c.arg.opts.map(([v,l])=>`<option value="${v}"${v===c.arg.def?" selected":""}>${esc(l)}</option>`).join("")}</select>`;
+    else if (c.arg?.type === "number" || c.arg?.type === "text")
+      ctl = `<input data-a value="${esc(c.arg.def)}"${c.arg.w?` style="width:${c.arg.w}"`:""}>`;
+    else if (c.arg?.type === "now")
+      ctl = `<input data-a data-now value="" style="width:120px" readonly>`;
+    return `<div class="tc${c.danger?" danger":""}" data-cmd="${c.cmd}">
+      <span class="id">${c.id}</span>
+      <span class="nm">${esc(c.label)}<small>${esc(c.sub||"")}</small></span>
+      ${ctl}<button>Send</button></div>`;
+  };
+
+  root.innerHTML = TCG.map(g => {
+    if (g.isMasterGroup) {
+      return `
+        <div class="tc-master-group">
+          <div class="master-header">
+            <h2>${esc(g.name)}</h2>
+            <p>${esc(g.note||"")}</p>
+          </div>
+          <div class="subgroups-container">
+            ${g.subgroups.map(sg => `
+              <div class="tcgroup subgroup">
+                <h3>${esc(sg.subname)}</h3>
+                ${sg.note ? `<p>${esc(sg.note)}</p>` : ''}
+                <div class="tclist">
+                  ${sg.cmds.map(renderCmd).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+    return `
+      <div class="tcgroup">
+        <h3>${esc(g.name)}</h3>
+        <p>${esc(g.note)}</p>
+        <div class="tclist">
+          ${g.cmds.map(renderCmd).join("")}
+        </div>
+      </div>`;
+  }).join("");
+
+  $$("[data-now]").forEach(i => {
+    const tick = ()=>{ i.value = Math.floor(Date.now()/1000); };
+    tick(); setInterval(tick, 1000);
+  });
+
+  buildReference("");
+
+  root.addEventListener("click", e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    const tc = b.closest(".tc");
+    const a = tc.querySelector("[data-a]");
+    send(`TC ${tc.dataset.cmd}${a && a.value.trim() ? " " + a.value.trim() : ""}`);
+  });
+}
+
+async function send(cmd){
+  logLine(`>> ${cmd}`);
+  try{
+    const r = await fetch("/api/command", {method:"POST",
+      headers:{"Content-Type":"application/json"}, body: JSON.stringify({command: cmd})});
+    const j = await r.json();
+    if (j.status !== "SENT") logLine(`!! ${JSON.stringify(j)}`);
+  }catch(err){ logLine(`!! uplink failed: ${err}`); }
+}
+$("#tc-send").addEventListener("click", ()=>{ const v=$("#tc-raw").value.trim(); if(v) send(v); });
+$("#tc-raw").addEventListener("keydown", e=>{ if(e.key==="Enter"){ const v=e.target.value.trim(); if(v) send(v); }});
+
+/* ---------- console ---------- */
+const con = $("#console");
+function logLine(s){
+  const t = pktClock();
+  con.textContent += `${t}  ${s}\n`;
+  if (con.textContent.length > 60000) con.textContent = con.textContent.slice(-40000);
+  con.scrollTop = con.scrollHeight;
+}
+
+/* ===========================================================================
+   Render
+   ======================================================================== */
+let unseen = 0;
+const MODEPILL = {NOMINAL:"p-good", SAFE:"p-warn", SURVIVAL:"p-crit"};
+
+function render(){
+  const eps = T.eps || {}, nav = T.nav || {}, pay = T.payload || {},
+        rs = T.raw_sensors || {}, sens = eps.sensors || {};
+
+  setTxt("mission", T.mission || "CUBESAT-1");
+  setTxt("station", T.station || "GS");
+  setTxt("met", T.met || "+000:00:00:00");
+  setTxt("utc", pktClock() + " PKT");
+  setTxt("pkts", T.packet_count ?? 0);
+  setTxt("crcerr", T.crc_errors ?? 0);
+
+  const mode = (T.mode && T.mode.name) || "—";
+  const mp = $("#modepill");
+  mp.textContent = mode === "—" ? "NO DATA" : mode;
+  mp.className = "pill " + (MODEPILL[mode] || "p-idle");
+
+  const age = T.last_packet_time ? (Date.now()/1000 - T.last_packet_time) : null;
+  const lp = $("#linkpill");
+  if (age === null){ lp.textContent="LINK IDLE"; lp.className="pill p-idle"; }
+  else if (age < 5){ lp.textContent="LINK NOMINAL"; lp.className="pill p-good"; }
+  else if (age < 30){ lp.textContent="LINK DEGRADED"; lp.className="pill p-warn"; }
+  else { lp.textContent="LINK LOST"; lp.className="pill p-crit"; }
+
+  // ---- overview
+  const tv = (T.eps || {}).time_valid;
+  const tvp = $("#ov-time");
+  if (tvp){
+    tvp.textContent = tv ? "CLOCK SYNCED" : "TIME UNSET";
+    tvp.className = "pill " + (tv ? "p-good" : "p-warn");
+  }
+  setTxt("ov-mode", mode);
+  setHTML("ov-obct", eps.obc_temp!=null ? unit(num(eps.obc_temp,1),"°C") : "—");
+  setTxt("ov-pkt", T.packet_count ?? 0);
+  setTxt("ov-cmd", T.commands_sent ?? 0);
+  setHTML("ov-age", age===null ? "—" : unit(num(age,1),"s"));
+
+  /* Operating-mode reference. The pill alone says which mode we are in but
+     not what it costs you — an operator seeing SURVIVAL should be able to
+     read straight off why the raw sensor dump stopped arriving. */
+  const MODEDESC = {
+    NOMINAL:  "Full operations. Payload permitted, every APID streaming at 1 Hz.",
+    SAFE:     "Pi 5 commanded to shut down and the SDR stopped. Bus telemetry continues "
+            + "at 5 s so the ground can still diagnose. Entered on ground command, or "
+            + "autonomously below 13600 mV.",
+    SURVIVAL: "Minimum-power profile: payload locked out, EPS beacon only every 30 s at "
+            + "8 dBm. Entered autonomously below 12800 mV. Note the onboard-archive "
+            + "packet (0x110) is suppressed here too — only 0x100 is downlinked.",
+  };
+  ["NOMINAL","SAFE","SURVIVAL"].forEach(m => {
+    const row = document.getElementById("mode-row-" + m);
+    if (row) row.className = (m === mode) ? "active" : "";
+  });
+  setTxt("mode-note", MODEDESC[mode] ||
+    "No telemetry yet — mode is reported in bits 5-6 of eps_status ().");
+
+  /* Promotion back to NOMINAL is always a ground decision; demotion can be
+     autonomous. Worth stating so nobody waits for a recovery that never comes. */
+  if (mode === "SAFE" || mode === "SURVIVAL"){
+    setTxt("mode-note", (MODEDESC[mode] || "") +
+      " Recovery to NOMINAL is a ground decision — the OBC will not promote itself.");
+  }
+
+  /* Onboard archive (). Three states worth distinguishing: no
+     packet yet, card absent, and mounted-but-erroring — the last one looks
+     healthy if you only check the mounted flag, so errors promote it to
+     DEGRADED rather than letting it read as ARCHIVING. */
+  const oh = T.obc_hk || {};
+  const sdp = $("#ov-sd-state");
+  if (sdp){
+    let lbl = "NO DATA", cls = "p-idle";
+    if (oh.timestamp != null){
+      if (!oh.mounted)                 { lbl = "ABSENT";    cls = "p-crit"; }
+      else if ((oh.write_errors||0)>0) { lbl = "DEGRADED";  cls = "p-warn"; }
+      else                             { lbl = "ARCHIVING"; cls = "p-good"; }
+    }
+    sdp.textContent = lbl;
+    sdp.className = "pill " + cls;
+  }
+  setTxt("ov-sd-file", oh.file_index ? ("TLM" + String(oh.file_index).padStart(4,"0") + ".BIN") : "—");
+  setTxt("ov-sd-written", oh.packets_written ?? "—");
+  setTxt("ov-sd-err", oh.write_errors ?? "—");
+  setTxt("ov-sd-drop", oh.packets_dropped ?? "—");
+  setHTML("ov-sd-free", oh.free_mb != null ? unit(oh.free_mb, "MB") : "—");
+  setHTML("ov-sd-up", oh.uptime_s != null ? unit(oh.uptime_s, "s") : "—");
+
+  /* Grouped by subsystem, not by chip. The MLX thermal camera and the optical
+     camera are payload instruments hanging off the Pi, not subsystems of their
+     own, and there is no external magnetometer fitted at all — listing one as
+     "absent" implied a missing part rather than a design that does not use one. */
+  const piUp = (pay.pi5_status ?? 0) > 0 &&
+               T.payload && (Date.now()/1000 - (T.payload.timestamp||0)) < 15;
+  /* Every row must answer "is this working, and if not what do I do?".
+     Rows that only ever restate a constant were removed — a line that always
+     reads the same tells the operator nothing. */
+  const sunOK  = (T.sun||{}).present;
+  const thermGot = pay.therm_max != null;
+  const SUBSYS = [
+    {name:"Attitude sensing", items:[
+      ["BNO055 orientation", sens.bno055 ? "online" : "not responding",
+        sens.bno055 ? "good" : "crit"],
+      [(sens.mpu9250 && sens.mpu9250.chip) ? sens.mpu9250.chip : (sens.present && sens.present.mpu9250 ? (typeof sens.present.mpu9250 === "string" ? sens.present.mpu9250 : "HW-123 (MPU6050)") : "HW-123 (MPU6050)"),
+        sens.mpu9250 ? "online" : "not responding",
+        sens.mpu9250 ? "good" : "crit"],
+      ...(sens.imu2 ? [[sens.imu2.chip || "MPU6500", "online", "good"]] : []),
+      ["Sun sensor", sunOK ? ((T.sun||{}).valid ? "sun acquired" : "no sun") : "not responding",
+        sunOK ? ((T.sun||{}).valid ? "good" : "warn") : "crit"],
+    ]},
+    {name:"Spacecraft", items:[
+      ["Barometer", sens.bmp180 ? "online" : "not responding", sens.bmp180 ? "good" : "crit"],
+      ["Onboard clock", (T.eps||{}).time_valid ? "synced" : "not set — send TIME_SYNC",
+        (T.eps||{}).time_valid ? "good" : "warn"],
+      ["Onboard storage", oh.mounted == null ? "unknown"
+        : (oh.mounted ? "recording" : "no SD card"),
+        oh.mounted ? "good" : "warn"],
+    ]},
+    {name:"Payload", items:[
+      ["Raspberry Pi", piUp ? "online" : "no link", piUp ? "good" : "crit"],
+      ["Radio receiver (SDR)",
+        pay.sdr_active === 2 ? "SIMULATED — no radio attached"
+        : pay.sdr_active     ? "capturing"
+        : piUp               ? "idle — send START_COMINT" : "no link",
+        pay.sdr_active === 2 ? "warn" : pay.sdr_active ? "good" : "idle"],
+      ["Thermal camera", thermGot ? "reading" : (piUp ? "idle — send CAPTURE_THERMAL" : "no link"),
+        thermGot ? "good" : "idle"],
+      ["Payload Wi-Fi", (T.manifest||[]).length ? "catalogue loaded" : "off until requested",
+        (T.manifest||[]).length ? "good" : "idle"],
+    ]},
+    {name:"Link", items:[
+      ["Radio link", (health.link === "NOMINAL") ? "receiving" : "no signal",
+        (health.link === "NOMINAL") ? "good" : "crit"],
+      ["Corrupted frames", String(health.crc_errors ?? 0),
+        (health.crc_errors|0) ? "warn" : "good"],
+      ["Position", (T.gps||{}).fix ? "3D fix" : "no fix", (T.gps||{}).fix ? "good" : "warn"],
+    ]},
+  ];
+  setHTML("ov-sensors", SUBSYS.map(g=>`
+    <div class="subsys">
+      <h4>${g.name}</h4>
+      ${g.items.map(([l,v,st])=>`<div class="row"><span class="k">${l}</span>
+        <span class="pill p-${st}">${v}</span></div>`).join("")}
+    </div>`).join(""));
+
+  const baro = rs.bmp180;
+  if (baro){
+    setTxt("ov-press", num(baro.pressure_hpa,2));
+    setHTML("ov-btemp", unit(num(baro.temp_c,2),"°C"));
+    const alt = 44330*(1-Math.pow(baro.pressure_pa/101325, 0.1903));
+    setHTML("ov-alt", unit(num(alt,0),"m"));
+    setTxt("sn-press", num(baro.pressure_hpa,2));
+    setHTML("sn-btemp", unit(num(baro.temp_c,2),"°C"));
+    setHTML("sn-praw", unit(baro.pressure_pa,"Pa"));
+  }
+
+  // ---- attitude
+  const q = [nav.qw??1, nav.qx??0, nav.qy??0, nav.qz??0];
+  const e = euler(q);
+  setHTML("att-nums", `
+    <div class="row"><span class="k">Roll</span><span class="v">${unit(num(e.roll,1),"°")}</span></div>
+    <div class="row"><span class="k">Pitch</span><span class="v">${unit(num(e.pitch,1),"°")}</span></div>
+    <div class="row"><span class="k">Yaw</span><span class="v">${unit(num(e.yaw,1),"°")}</span></div>
+    <div class="row"><span class="k">qw</span><span class="v">${num(q[0],4)}</span></div>
+    <div class="row"><span class="k">qx</span><span class="v">${num(q[1],4)}</span></div>
+    <div class="row"><span class="k">qy</span><span class="v">${num(q[2],4)}</span></div>
+    <div class="row"><span class="k">qz</span><span class="v">${num(q[3],4)}</span></div>
+    <div class="row"><span class="k">Norm</span><span class="v">${num(Math.hypot(...q),4)}</span></div>
+    <div class="row"><span class="k">Yaw reference</span><span class="v">${
+      rs.heading_absolute
+        ? '<span style="color:'+css("--good")+'">magnetic</span>'
+        : '<span class="dim">relative</span>'}</span></div>`);
+
+  setHTML("ov-att", `
+    <div class="row"><span class="k">Roll</span><span class="v">${unit(num(e.roll,1),"°")}</span></div>
+    <div class="row"><span class="k">Pitch</span><span class="v">${unit(num(e.pitch,1),"°")}</span></div>
+    <div class="row"><span class="k">Yaw</span><span class="v">${unit(num(e.yaw,1),"°")} <span class="u">${rs.heading_absolute?"mag":"rel"}</span></span></div>
+    <div class="row"><span class="k">Quaternion norm</span><span class="v">${num(Math.hypot(...q),4)}</span></div>
+    <div class="row"><span class="k">Heading</span><span class="v">${
+      rs.heading_absolute
+        ? '<span style="color:'+css("--good")+'">absolute</span>'
+        : '<span class="dim">relative</span>'}</span></div>`);
+  setTxt("ov-port", T.port_name || "—");
+  setTxt("ov-crc", T.crc_errors ?? 0);
+  const gr0 = T.gs_radio || {};
+  setHTML("ov-rssi", gr0.rssi!=null ? unit(gr0.rssi,"dBm") : "—");
+  setHTML("ov-snr", gr0.snr!=null ? unit(gr0.snr,"dB") : "—");
+  setTxt("ov-arch", health.archive_file || "—");
+
+  /* Rendered before, and independently of, the BNO055 block below.
+     Everything in this panel used to sit inside `if (bno)`, so with the
+     BNO055 absent the MPU and magnetometer data still arriving from the
+     spacecraft was received, parsed — and then never drawn. */
+  const triax = (id, v, u, d) => setHTML(id, ["x","y","z"].map((ax,i)=>
+    `<div class="ax ${ax}"><div class="k">${ax.toUpperCase()}</div>` +
+    `<div class="v">${v ? num(v[i],d) : "—"}<span class="u"> ${u}</span></div></div>`).join(""));
+
+  const mpuCard = rs.mpu9250;
+  const mst = $("#mp-st");
+  if (mst){
+    mst.textContent = mpuCard ? "ONLINE" : "ABSENT";
+    mst.className   = "pill " + (mpuCard ? "p-good" : "p-idle");
+  }
+  setHTML("mp-name", (mpuCard && mpuCard.chip ? mpuCard.chip : "IMU 1") +
+                     ' <span class="hint">— independent inertial</span>');
+  setTxt("mp-chip", mpuCard && mpuCard.who_am_i
+                    ? `${mpuCard.addr} · WHO_AM_I ${mpuCard.who_am_i}` : "—");
+  triax("mp-acc-tri", mpuCard ? mpuCard.accel_mg : null, "mg", 0);
+  if (mpuCard){
+    setHTML("mp-gx", unit(num(mpuCard.gyro_dps[0],2),"°/s"));
+    setHTML("mp-gy", unit(num(mpuCard.gyro_dps[1],2),"°/s"));
+    setHTML("mp-gz", unit(num(mpuCard.gyro_dps[2],2),"°/s"));
+    setHTML("mp-accmag", unit(num(Math.hypot(...mpuCard.accel_mg),0),"mg"));
+  } else {
+    ["mp-gx","mp-gy","mp-gz","mp-accmag"].forEach(id=>setTxt(id,"—"));
+  }
+
+  /* Second IMU. The card only exists when one is genuinely fitted at 0x69 —
+     showing an empty second card would imply a sensor that is not there. */
+  const imu2 = rs.imu2;
+  const c2 = $("#mp2-card");
+  if (c2) c2.hidden = !imu2;
+  if (imu2){
+    setHTML("mp2-name", imu2.chip + ' <span class="hint">— second inertial</span>');
+    setTxt("mp2-chip", `${imu2.addr} · WHO_AM_I ${imu2.who_am_i}`);
+    const s2 = $("#mp2-st");
+    if (s2){ s2.textContent = "ONLINE"; s2.className = "pill p-good"; }
+    triax("mp2-acc-tri", imu2.accel_mg, "mg", 0);
+    setHTML("mp2-gx", unit(num(imu2.gyro_dps[0],2),"°/s"));
+    setHTML("mp2-gy", unit(num(imu2.gyro_dps[1],2),"°/s"));
+    setHTML("mp2-gz", unit(num(imu2.gyro_dps[2],2),"°/s"));
+    setHTML("mp2-accmag", unit(num(Math.hypot(...imu2.accel_mg),0),"mg"));
+  }
+
+  /* The fused view is the point of carrying multiple IMUs: the server already
+     averages every live source, so this reads whichever are present and
+     degrades to a single sensor rather than going blank. */
+  const fused = T.imu_merged || {};
+  const nSrc = (rs.present ? [rs.present.bno055, rs.present.mpu9250, rs.present.imu2].filter(Boolean).length : 0);
+  const fsp = $("#fu-src");
+  if (fsp){
+    fsp.textContent = nSrc ? `${nSrc} SOURCE${nSrc>1?"S":""} AVERAGED` : "NO SOURCE";
+    fsp.className   = "pill " + (nSrc >= 2 ? "p-good" : nSrc === 1 ? "p-warn" : "p-idle");
+  }
+  triax("fu-acc-tri", fused.accel_mg, "mg", 0);
+  setHTML("fu-accmag",  fused.accel_mg ? unit(num(Math.hypot(...fused.accel_mg),0),"mg")   : "—");
+  setHTML("fu-gyromag", fused.gyro_dps ? unit(num(Math.hypot(...fused.gyro_dps),2),"°/s") : "—");
+  setHTML("fu-magmag",  fused.mag_uT   ? unit(num(Math.hypot(...fused.mag_uT),1),"µT")    : "—");
+
+  // Master 3 IMU Table (BNO055, HW-123 MPU6050, MPU6500)
+  const mpuTbody = $("#sn-mpu-table tbody");
+  if (mpuTbody) {
+    const bno = rs.bno055, hw = rs.mpu9250, imu2 = rs.imu2;
+    const bnoSt  = bno  ? `<span class="pill p-good">ONLINE</span>` : `<span class="pill p-idle">OFFLINE</span>`;
+    const hwSt   = hw   ? `<span class="pill p-good">ONLINE</span>` : `<span class="pill p-idle">OFFLINE</span>`;
+    const imu2St = imu2 ? `<span class="pill p-good">ONLINE</span>` : `<span class="pill p-idle">OFFLINE</span>`;
+
+    const bnoAcc  = bno  ? bno.accel_mg  : ["—","—","—"];
+    const bnoGyr  = bno  ? bno.gyro_dps  : ["—","—","—"];
+    const bnoMag  = bno  ? unit(num(Math.hypot(...bno.accel_mg), 0), "mg") : "—";
+
+    const hwAcc   = hw   ? hw.accel_mg   : ["—","—","—"];
+    const hwGyr   = hw   ? hw.gyro_dps   : ["—","—","—"];
+    const hwMag   = hw   ? unit(num(Math.hypot(...hw.accel_mg), 0), "mg") : "—";
+
+    const imu2Acc = imu2 ? imu2.accel_mg : ["—","—","—"];
+    const imu2Gyr = imu2 ? imu2.gyro_dps : ["—","—","—"];
+    const imu2Mag = imu2 ? unit(num(Math.hypot(...imu2.accel_mg), 0), "mg") : "—";
+
+    mpuTbody.innerHTML = `
+      <tr><td><strong>BNO055</strong> (9-DoF Fusion)</td><td>0x28</td><td>${bnoSt}</td><td>${num(bnoAcc[0],2)}</td><td>${num(bnoAcc[1],2)}</td><td>${num(bnoAcc[2],2)}</td><td>${num(bnoGyr[0],2)}</td><td>${num(bnoGyr[1],2)}</td><td>${num(bnoGyr[2],2)}</td><td>${bnoMag}</td></tr>
+      <tr><td><strong>HW-123 / MPU6050</strong> (10-DoF Board)</td><td>0x68</td><td>${hwSt}</td><td>${num(hwAcc[0],2)}</td><td>${num(hwAcc[1],2)}</td><td>${num(hwAcc[2],2)}</td><td>${num(hwGyr[0],2)}</td><td>${num(hwGyr[1],2)}</td><td>${num(hwGyr[2],2)}</td><td>${hwMag}</td></tr>
+      <tr><td><strong>MPU6500</strong> (6-Axis IMU)</td><td>0x69</td><td>${imu2St}</td><td>${num(imu2Acc[0],2)}</td><td>${num(imu2Acc[1],2)}</td><td>${num(imu2Acc[2],2)}</td><td>${num(imu2Gyr[0],2)}</td><td>${num(imu2Gyr[1],2)}</td><td>${num(imu2Gyr[2],2)}</td><td>${imu2Mag}</td></tr>
+    `;
+  }
+
+  const bno = rs.bno055;
+  if (bno){
+    const tri = (id, v, u, d) => setHTML(id, ["x","y","z"].map((ax,i)=>
+      `<div class="ax ${ax}"><div class="k">${ax.toUpperCase()}</div><div class="v">${num(v[i],d)}<span class="u"> ${u}</span></div></div>`).join(""));
+    tri("att-gyro-tri", bno.gyro_dps, "°/s", 2);
+    setHTML("att-gyromag", unit(num(Math.hypot(...bno.gyro_dps),2),"°/s"));
+
+    const mg = bno.mag_uT, dead = mg.every(v=>v===0);
+    const magAge = bno.mag_age_s;
+    setHTML("sn-mag", dead
+      ? `<div class="rows">
+           <div class="row"><span class="k">BNO055 internal</span><span class="pill p-crit">no data</span></div>
+           <div class="row"><span class="k">External HMC/QMC</span><span class="pill p-idle">absent</span></div>
+         </div>
+         <div class="ackline" style="margin-top:12px">
+           The BNO055 magnetometer die returns zero in every mode while reporting a
+           passing self-test. Fusion has been switched to IMU mode, so roll and pitch
+           stay valid and yaw is relative. Absolute heading needs a replacement part
+           or an external QMC5883L.
+         </div>`
+      : `<div class="triax">${["x","y","z"].map((ax,i)=>
+          `<div class="ax ${ax}"><div class="k">${ax.toUpperCase()}</div><div class="v">${num(mg[i],2)}<span class="u"> µT</span></div></div>`).join("")}</div>
+         <div class="rows" style="margin-top:10px">
+           <div class="row"><span class="k">Field strength</span><span class="v">${unit(num(Math.hypot(...mg),2),"µT")}</span></div>
+           <div class="row"><span class="k">Reading age</span><span class="v">${
+             magAge==null ? "—" : (magAge < 5
+               ? '<span style="color:'+css("--good")+'">'+magAge+' s</span>'
+               : '<span style="color:'+css("--warn")+'">'+magAge+' s (stale)</span>')}</span></div>
+         </div>
+         <div class="ackline" style="margin-top:10px">
+           No fusion mode on this BNO055 exposes raw MAG_DATA — all five were surveyed
+           and every one returns zeros. The field above is the last non-fusion (AMG)
+           sample. NDOF still uses the magnetometer internally, which is what makes
+           yaw absolute. Re-sampling drops fusion for about 600&nbsp;ms.
+           <div style="margin-top:9px"><button id="magsample" style="appearance:none;
+             border:1px solid var(--line);background:var(--surface-3);color:var(--ink);
+             font-family:var(--sans);font-size:11.5px;font-weight:600;padding:5px 12px;
+             border-radius:2px;cursor:pointer">Sample magnetometer now</button></div>
+         </div>`);
+    const msb = $("#magsample");
+    if (msb) msb.onclick = ()=>send("TC MAG_SAMPLE");
+  }
+
+  // ---- power
+  setTxt("pw-v", num(eps.bat_v,2));
+  setHTML("pw-i", eps.bat_i!=null ? unit(eps.bat_i,"mA") : "—");
+  setHTML("pw-p", (eps.bat_v&&eps.bat_i) ? unit(num(eps.bat_v*eps.bat_i/1000,2),"W") : "—");
+  setHTML("pw-cell", eps.bat_v ? unit(num(eps.bat_v/4,3),"V") : "—");
+  setTxt("pw-obct", num(eps.obc_temp,1));
+  setTxt("pw-tsrc", sens.bmp180 ? "BMP180" : (sens.bno055 ? "BNO055 die" : "—"));
+  setHTML("pw-sol", (eps.sol||[0,0,0,0,0,0]).map((v,i)=>
+    `<div class="row"><span class="k">Panel ${i+1}</span><span class="v">${unit(v,"mA")}</span></div>`).join(""));
+  const PM = [["NOMINAL","1 s","14 dBm","allowed"],["SAFE","5 s","12 dBm","locked out"],["SURVIVAL","30 s","8 dBm","locked out"]];
+  setHTML("pw-modes", PM.map(r=>
+    `<tr${r[0]===mode?' style="color:var(--ink)"':''}><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join(""));
+
+  // ---- payload
+  const PS = {0:"offline",1:"booting",2:"nominal",3:"busy"};
+  setTxt("pl-st", PS[pay.pi5_status] ?? "—");
+  setHTML("pl-cpu", pay.cpu_pct!=null ? unit(pay.cpu_pct,"%") : "—");
+  setHTML("pl-mem", pay.mem_pct!=null ? unit(pay.mem_pct,"%") : "—");
+  setHTML("pl-t", pay.cpu_temp!=null ? unit(num(pay.cpu_temp,1),"°C") : "—");
+  /* sdr_active: 0 off, 1 physical bladeRF, 2 synthetic simulation. */
+  setHTML("sdr-on",
+      pay.sdr_active === 2 ? `<span class="pill p-warn">SYNTHETIC (no radio)</span>`
+    : pay.sdr_active === 1 ? `<span class="pill p-good">capturing</span>`
+    : pay.sdr_active       ? `<span class="pill p-good">capturing</span>`
+                           : `<span class="pill p-idle">idle</span>`);
+  setHTML("sdr-f", pay.sdr_freq ? unit(num(pay.sdr_freq/1e6,3),"MHz") : "—");
+  setHTML("sdr-r", pay.sdr_rate ? unit(num(pay.sdr_rate/1e6,3),"MS/s") : "—");
+
+  // ---- SDR Status in Overview panel ----
+  const ovSdr = $("#ov-sdr");
+  if (ovSdr) {
+    const st = pay.sdr_active === 1 ? ["SDR ONLINE (bladeRF)", "p-good"]
+             : pay.sdr_active === 2 ? ["SYNTHETIC SDR", "p-warn"]
+             : ["SDR IDLE", "p-idle"];
+    ovSdr.textContent = st[0];
+    ovSdr.className = "pill " + st[1];
+  }
+  const ovSdrInfo = $("#ov-sdr-info");
+  if (ovSdrInfo) {
+    ovSdrInfo.textContent = pay.sdr_freq ? (num(pay.sdr_freq/1e6, 3) + " MHz @ " + num((pay.sdr_rate||2e6)/1e6, 1) + " MS/s") : "—";
+  }
+
+  setHTML("th-min", pay.therm_min!=null ? unit(num(pay.therm_min,2),"°C") : "—");
+  setHTML("th-max", pay.therm_max!=null ? unit(num(pay.therm_max,2),"°C") : "—");
+  setHTML("th-avg", pay.therm_avg!=null ? unit(num(pay.therm_avg,2),"°C") : "—");
+  setTxt("pl-imgs", (T.images||[]).length);
+  setHTML("pl-stor2", pay.storage_pct!=null ? unit(pay.storage_pct,"%") : "—");
+  const hk = T.hk || {};
+  setHTML("pl-sd", hk.sd_mounted==null ? "—"
+    : (hk.sd_mounted ? `<span class="pill p-good">mounted</span>`
+                     : `<span class="pill p-warn">no card</span>`));
+  setTxt("pl-sdw", hk.sd_packets_written!=null ? String(hk.sd_packets_written) : "—");
+  setTxt("pl-arch", health.archive_file || "—");
+  setTxt("pl-archt", archiveStartLabel(health.archive_file));
+  if (health.download_dir)
+    setTxt("im-dest", "Files are saved to " + health.download_dir);
+
+  // ---- Mode Selector toggle handler ----
+  const coModeSel = $("#co-mode-select");
+  const coDurWrap = $("#co-dur-wrap");
+  if (coModeSel && !coModeSel._bound) {
+    coModeSel._bound = true;
+    coModeSel.onchange = () => {
+      const mode = coModeSel.value;
+      if (coDurWrap) coDurWrap.style.display = (mode === "timed") ? "flex" : "none";
+    };
+  }
+
+  // ---- COMINT Start / Stop & Sequence Player Bindings ----
+  const btnStartComint = $("#btn-start-comint");
+  if (btnStartComint && !btnStartComint._bound) {
+    btnStartComint._bound = true;
+    btnStartComint.onclick = () => {
+      const mode = coModeSel ? coModeSel.value : "single";
+      const f = $("#co-freq") ? $("#co-freq").value : "2437000000";
+      const d = $("#co-dur") ? $("#co-dur").value : "10";
+
+      if (mode === "single") {
+        send(`TC START_COMINT ${f}`);
+        const cn = $("#co-note");
+        if (cn) cn.innerHTML = `<strong style="color:var(--good)">Single Instant Lock commanded</strong> at ${f} Hz. Awaiting downlinked fix...`;
+      } else if (mode === "timed") {
+        send(`TC SDR_RECORD ${d}`);
+        const cn = $("#co-note");
+        if (cn) cn.innerHTML = `<strong style="color:var(--good)">Timed SDR capture (${d}s) commanded</strong>. Sweeping DOA over time...`;
+        if (!seqIsPlaying) toggleSeqPlay();
+      } else if (mode === "live") {
+        send(`TC START_LIVE_COMINT ${f}`);
+        const cn = $("#co-note");
+        if (cn) cn.innerHTML = `<strong style="color:var(--good)">Continuous Live Stream commanded</strong> at ${f} Hz (12 FPS onboard).`;
+        if (!seqIsPlaying) toggleSeqPlay();
+      }
+    };
+  }
+  const btnStopComint = $("#btn-stop-comint");
+  if (btnStopComint && !btnStopComint._bound) {
+    btnStopComint._bound = true;
+    btnStopComint.onclick = () => {
+      send("TC STOP_COMINT");
+      if (seqIsPlaying) toggleSeqPlay();
+      const cn = $("#co-note");
+      if (cn) cn.innerHTML = `<strong style="color:var(--warn)">COMINT capture stopped.</strong>`;
+    };
+  }
+  const btnSeqPlay = $("#btn-seq-play");
+  if (btnSeqPlay && !btnSeqPlay._bound) {
+    btnSeqPlay._bound = true;
+    btnSeqPlay.onclick = () => toggleSeqPlay();
+  }
+  const btnSeqPrev = $("#btn-seq-prev");
+  if (btnSeqPrev && !btnSeqPrev._bound) {
+    btnSeqPrev._bound = true;
+    btnSeqPrev.onclick = () => {
+      if (!doaSweepHistory.length) generateDemoSweepSequence();
+      seqPlayIndex--;
+      updateSeqFrameDisplay();
+    };
+  }
+  const btnSeqNext = $("#btn-seq-next");
+  if (btnSeqNext && !btnSeqNext._bound) {
+    btnSeqNext._bound = true;
+    btnSeqNext.onclick = () => {
+      if (!doaSweepHistory.length) generateDemoSweepSequence();
+      seqPlayIndex++;
+      updateSeqFrameDisplay();
+    };
+  }
+
+  // ---- comms
+  setTxt("lo-sf", T.lora_sf ?? "—");
+  setTxt("lo-cr", T.lora_cr ? "4/"+T.lora_cr : "—");
+  setHTML("lo-pwr", T.lora_pwr!=null ? unit(T.lora_pwr,"dBm") : "—");
+  const gr = T.gs_radio || {};
+  setHTML("lo-rssi", gr.rssi!=null ? unit(gr.rssi,"dBm") : "—");
+  setHTML("lo-snr", gr.snr!=null ? unit(gr.snr,"dB") : "—");
+  const gps = T.gps || {};
+  setHTML("gp-fix", gps.fix ? `<span class="pill p-good">3D fix</span>` : `<span class="pill p-warn">no fix</span>`);
+  setTxt("gp-sat", gps.sats ?? "—");
+  setTxt("gp-view", gps.in_view ?? "—");
+  setTxt("gp-lat", gps.lat!=null ? num(gps.lat,6) : "—");
+  setTxt("gp-lon", gps.lon!=null ? num(gps.lon,6) : "—");
+  setHTML("gp-alt", gps.alt!=null ? unit(num(gps.alt,1),"m") : "—");
+  setTxt("co-pkt", T.packet_count ?? 0);
+  setTxt("co-crc", T.crc_errors ?? 0);
+  setTxt("co-cmd", T.commands_sent ?? 0);
+  setTxt("co-port", T.port_name || "—");
+  setTxt("co-hex", T.last_raw_hex ? T.last_raw_hex.replace(/(..)/g,"$1 ").trim() : "—");
+
+  // ---- events
+  const formatDetail = (det) => {
+    if (!det) return "";
+    if (typeof det === "string" && (det.startsWith("UTC 202") || det.startsWith("UTC 203"))) {
+      const d = new Date(det.substring(4));
+      if (!isNaN(d.getTime())) {
+        const pktStr = toPKT(d).toISOString().substr(11, 8);
+        const utcStr = d.toISOString().substr(11, 8);
+        return `${pktStr} PKT (${utcStr} UTC)`;
+      }
+    }
+    return det;
+  };
+
+  const evs = T.events || [];
+  const html = evs.length ? evs.map(v=>`
+    <div class="e"><span class="t">${esc(pktStamp(v.utc))}</span>
+    <span class="s sev-${esc(v.severity)}">${esc(v.severity)}</span>
+    <span><span class="n">${esc(v.label||v.name)}</span> <span class="d">${esc(formatDetail(v.detail)||"")}</span>
+    <span class="d" style="opacity:.6;font-size:11px">Pkt #${v.seq ?? 0}</span></span></div>`).join("")
+    : `<div class="empty">No events received.</div>`;
+  setHTML("ev-list", html);
+  setHTML("ov-events", evs.length
+    ? evs.slice(0,5).map(v=>`<div class="e"><span class="t">${esc(pktStamp(v.utc))}</span>
+      <span class="s sev-${esc(v.severity)}">${esc(v.severity)}</span>
+      <span><span class="n">${esc(v.label||v.name)}</span> <span class="d">${esc(formatDetail(v.detail)||"")}</span>
+      <span class="d" style="opacity:.6;font-size:11px">Pkt #${v.seq ?? 0}</span></span></div>`).join("")
+    : `<div class="empty">No events received.</div>`);
+
+  const tm = $("#tc-mode");
+  tm.textContent = mode === "—" ? "MODE UNKNOWN" : mode;
+  tm.className = "pill " + (MODEPILL[mode] || "p-idle");
+
+  // ---- coarse sun sensor ()
+  const sun = T.sun || {};
+  const sunPill = $("#sun-st");
+  if (sunPill){
+    const st = !sun.present ? ["NO ADC","p-idle"]
+             : sun.eclipse  ? ["ECLIPSE","p-idle"]
+             : sun.saturated? ["SATURATED","p-warn"]
+             : sun.valid    ? ["SUN ACQUIRED","p-good"] : ["NO SOLUTION","p-warn"];
+    sunPill.textContent = st[0]; sunPill.className = "pill " + st[1];
+  }
+  setTxt ("sun-az", sun.azimuth!=null ? ((sun.azimuth>0?"+":"") + num(sun.azimuth,1)) : "—");
+  setHTML("sun-el", sun.elevation!=null ? unit(num(sun.elevation,1),"°") : "—");
+  for (let i = 0; i < 4; i++)
+    setHTML("sun-c"+i, (sun.ch_mv && sun.ch_mv[i]!=null) ? unit(sun.ch_mv[i],"mV") : "—");
+  setTxt("sun-addr", sun.i2c_addr || "—");
+
+  // ---- COMINT detection ()
+  const com = T.comint || {};
+  const hasCom = com.carrier_mhz != null;
+  setHTML("co-f",    hasCom ? unit(num(com.carrier_mhz,3),"MHz") : "—");
+  setHTML("co-snr",  hasCom ? unit(num(com.snr_db,1),"dB") : "—");
+  setHTML("co-pwr",  hasCom ? unit(num(com.rel_power_db,1),"dB") : "—");
+  setHTML("co-bw",   hasCom ? unit(num(com.bw_khz,0),"kHz") : "—");
+  setTxt ("co-mod",  hasCom ? (com.mod_name || "—") : "—");
+  setHTML("co-conf", hasCom ? unit(com.confidence_pct,"%") : "—");
+  setHTML("co-doa",  com.doa_valid
+    ? unit((com.doa_bearing_deg>0?"+":"") + num(com.doa_bearing_deg,1),"°")
+    : `<span class="dim">no lock</span>`);
+  const lk = $("#co-lock");
+  if (lk){
+    lk.textContent = com.doa_valid ? "BEARING LOCK" : (hasCom ? "NO LOCK" : "NO DATA");
+    lk.className   = "pill " + (com.doa_valid ? "p-good" : "p-idle");
+  }
+  const ca = $("#co-age");
+  if (ca){
+    ca.textContent = hasCom ? (pktStamp(com.utc) + " PKT") : "AWAITING CAPTURE";
+    ca.className   = "pill " + (hasCom ? "p-good" : "p-idle");
+  }
+  // ---- SigMF & COMINT Catalogue ----
+  const mft = $("#mf-tbl tbody");
+  if (mft) {
+    const mans = (T.manifest || []).filter(f => {
+      const n = (f.name || f.filename || "").toLowerCase();
+      return n.endsWith(".sigmf-data") || n.endsWith(".sigmf-meta") || n.endsWith(".csv") || n.endsWith(".iq") || n.includes("sigmf") || n.includes("sweep") || n.includes("sdr");
+    });
+    mft.innerHTML = mans.length ? mans.map(f => {
+      const name = f.name || f.filename;
+      return `<tr>
+        <td style="text-align:left"><strong>${esc(name)}</strong></td>
+        <td><span class="pill p-good">${esc(f.category || f.type || "SigMF")}</span></td>
+        <td>${f.size_kb != null ? num(f.size_kb, 1) + " KB" : "—"}</td>
+        <td style="font-family:var(--mono);font-size:10.5px">${esc((f.sha256||"").substring(0,8))}...</td>
+        <td><button class="minibtn" onclick="downloadSigMF('${esc(name)}')">Download & Plot</button></td>
+      </tr>`;
+    }).join("") : `<tr><td colspan="5" style="text-align:left;color:var(--ink-3)">No SigMF/SDR files in manifest. Click 'Fetch' above.</td></tr>`;
+  }
+
+  /* An empty COMINT panel almost always means "no detection has been
+     commanded yet", not "broken" — say so, and name the command to send. */
+  const cn = $("#co-note");
+  const streaming = pay.payload_activity === 10;   /* COMINT_STREAMING */
+  if (cn){
+    if (streaming && !hasCom){
+      cn.innerHTML = '<strong style="color:var(--warn)">Live stream is running, but the '
+        + 'payload does not downlink stream frames.</strong> Its 12 FPS results stay onboard. '
+        + 'For a detection that reaches this dashboard, send <strong>START_COMINT</strong> '
+        + '(single lock) instead.';
+    } else if (!hasCom){
+      cn.innerHTML = "No detection yet. Send <strong>START_COMINT</strong> from the "
+        + "Telecommands tab for a single lock. Bearing is drawn only once the solver "
+        + "reports a valid fix.";
+    } else {
+      cn.innerHTML = "Bearing is drawn only when the solver reports a valid fix. "
+        + "A signal with no lock still shows its carrier and modulation below.";
+    }
+  }
+  // The needle is driven only by a valid fix; an invalid one leaves the
+  // last bearing on screen but the lock pill and readout both say so.
+  if (com.doa_valid && com.doa_bearing_deg != null) radarTarget = com.doa_bearing_deg;
+  radarLive = !!com.doa_valid;
+
+  // ---- thermal hotspot ()
+  const ha = T.thermal_alert || {};
+  const hasHot = ha.max_temp != null;
+  setHTML("hs-max",  hasHot ? unit(num(ha.max_temp,2),"°C") : "—");
+  setHTML("hs-min",  hasHot ? unit(num(ha.min_temp,2),"°C") : "—");
+  setHTML("hs-avg",  hasHot ? unit(num(ha.avg_temp,2),"°C") : "—");
+  setTxt ("hs-xy",   hasHot ? `(${ha.hotspot_x}, ${ha.hotspot_y})` : "—");
+  setHTML("hs-area", hasHot ? unit(ha.cluster_area_px,"px") : "—");
+  setHTML("hs-thr",  hasHot ? unit(num(ha.threshold_c,2),"°C") : "—");
+  setTxt ("hs-saved",hasHot ? (ha.auto_saved ? "yes" : "no") : "—");
+  /* Thermal min/max/avg reach us either from a hotspot alert or, now, parsed
+     out of a CAPTURE_THERMAL acknowledgement. Neither happens on its own. */
+  const tsrc = $("#th-src");
+  if (tsrc){
+    const got = pay.therm_max != null;
+    tsrc.textContent = !got ? "AWAITING CAPTURE"
+      : pay.therm_source === "capture" ? "FROM CAPTURE" : "FROM ALERT";
+    tsrc.className = "pill " + (got ? "p-good" : "p-idle");
+  }
+  const bn = $("#th-banner");
+  if (bn){
+    const over = hasHot && ha.threshold_c != null && ha.max_temp >= ha.threshold_c;
+    bn.hidden = !over;
+    if (over) setTxt("th-banner-txt",
+      `Max ${num(ha.max_temp,2)} °C at grid (${ha.hotspot_x}, ${ha.hotspot_y}) — `
+      + `threshold ${num(ha.threshold_c,2)} °C, ${ha.cluster_area_px} px cluster, `
+      + `frame ${ha.auto_saved ? "saved onboard" : "not saved"}`);
+  }
+
+  // ---- payload health fields the v2 ICD added
+  const SYS = {0:"BOOTING",1:"NORMAL",2:"SAFE_MODE",3:"FAULT",4:"SHUTDOWN"};
+  const ACT = {0:"IDLE",1:"IMAGING",2:"COMINT",3:"THERMAL",4:"MISSION"};
+  setHTML("pl-stor", pay.storage_pct!=null ? unit(pay.storage_pct,"%") : "—");
+  setTxt ("pl-up",   pay.uptime_sec!=null ? fmtUptime(pay.uptime_sec) : "—");
+  setTxt ("pl-sys",  pay.system_state!=null ? (SYS[pay.system_state] ?? pay.system_state) : "—");
+  setTxt ("pl-act",  pay.payload_activity!=null ? (ACT[pay.payload_activity] ?? pay.payload_activity) : "—");
+  setHTML("pl-bat",  pay.battery_ok==null ? "—"
+    : (pay.battery_ok ? `<span class="pill p-good">ok</span>`
+                      : `<span class="pill p-crit">low</span>`));
+
+  // ---- payload command lifecycle ()
+  const pcs = T.payload_cmds || [];
+  const ptb = $("#pc-log tbody");
+  if (ptb){
+    const cls = st => st==="COMPLETED" ? "st-done"
+      : (st==="FAILED"||st==="TIMEOUT") ? "st-fail"
+      : (st==="RUNNING"||st==="STARTED") ? "st-run" : "st-recv";
+    ptb.innerHTML = pcs.length ? pcs.map(c=>`<tr>
+      <td style="text-align:left">#${c.seq}</td>
+      <td style="text-align:left"><span class="stage ${cls(c.state)}">${esc(c.state)}</span></td>
+      <td>${esc(c.status)}</td>
+      <td style="text-align:left;color:var(--ink-3)">${esc(c.details || "—")}</td>
+      <td>${esc(pktStamp(c.updated_at))}</td></tr>`).join("")
+      : `<tr><td colspan="5" style="text-align:left;color:var(--ink-3)">No payload commands acknowledged yet.</td></tr>`;
+  }
+
+  const clog = T.command_log || [];
+  const ctb = $("#tc-log tbody");
+  if (ctb){
+    const mark = v => v===null||v===undefined
+      ? '<span style="color:var(--ink-3)">waiting</span>'
+      : (v ? `<span style="color:${css("--good")}">yes</span>`
+           : `<span style="color:${css("--crit")}">no</span>`);
+    ctb.innerHTML = clog.length ? clog.map(e=>`<tr>
+      <td style="text-align:left">${esc(pktStamp(e.utc))}</td>
+      <td style="text-align:left">${esc(e.cmd)}</td>
+      <td>${e.id!=null ? "0x"+Number(e.id).toString(16).padStart(2,"0").toUpperCase() : "—"}</td>
+      <td>${mark(e.accepted)}</td><td>${mark(e.executed)}</td>
+      <td>${esc(e.failure || "—")}</td></tr>`).join("")
+      : `<tr><td colspan="6" style="text-align:left;color:var(--ink-3)">No telecommands uplinked yet.</td></tr>`;
+  }
+
+  const ack = T.ack;
+  if (ack && ack.cmd !== undefined){
+    const ok = ack.status === 0;
+    $("#tc-ack").innerHTML =
+      `<span style="color:${ok?css("--good"):css("--crit")}">${ok?"✓":"✗"}</span> ` +
+      `TC 0x${Number(ack.cmd).toString(16).padStart(2,"0").toUpperCase()} ` +
+      `${esc(ack.verdict || (ok?"accepted":"failed"))}` +
+      (ack.failure && ack.failure !== "-" ? ` — ${esc(ack.failure)}` : "");
+    $("#tc-ack").style.borderLeftColor = ok ? css("--good") : css("--crit");
+  }
+}
+
+/* ---------- history capture ---------- */
+function capture(){
+  const eps = T.eps||{}, nav = T.nav||{}, pay = T.payload||{}, rs = T.raw_sensors||{};
+  if (rs.bmp180){ push("press",[rs.bmp180.pressure_hpa]); push("btemp",[rs.bmp180.temp_c]); }
+  if (eps.bat_v!=null) push("batv",[eps.bat_v]);
+  if (eps.obc_temp!=null){ push("obct",[eps.obc_temp]); push("obct2",[eps.obc_temp]); }
+  if (rs.bno055){ push("accel", rs.bno055.accel_mg); push("gyro", rs.bno055.gyro_dps); }
+  if (nav.qw!=null) push("quat",[nav.qw,nav.qx,nav.qy,nav.qz]);
+  if (pay.cpu_pct!=null) push("pi",[pay.cpu_pct, pay.mem_pct, pay.cpu_temp]);
+}
+
+/* ===========================================================================
+   Live feed
+   ======================================================================== */
+/* ---- telecommand reference -------------------------------------------
+   Built from TCG itself rather than a second hand-written list: a reference
+   that can disagree with the real catalogue is worse than none. */
+function buildReference(filter){
+  const tb = $("#hp-tbl tbody"); if (!tb) return;
+  const f = (filter || "").trim().toLowerCase();
+  const rows = [];
+
+  const addCmdRow = (c, groupName) => {
+    const hay = (c.cmd + " " + (c.label||"") + " " + (c.sub||"") + " " + groupName).toLowerCase();
+    if (f && !hay.includes(f)) return;
+    const arg = !c.arg ? "—"
+      : c.arg.type === "select" ? c.arg.opts.map(o=>o[1]).join(" / ")
+      : c.arg.type === "now"    ? "current time (filled in for you)"
+      : (c.arg.type + (c.arg.def ? `, e.g. ${c.arg.def}` : ""));
+    rows.push(`<tr>
+      <td>${esc(c.id)}</td>
+      <td style="text-align:left;color:var(--ink)"><strong>${esc(c.cmd)}</strong>
+        ${c.danger?'<span class="pill p-crit" style="margin-left:6px">CAUTION</span>':''}
+        <div class="d" style="color:var(--ink-3);font-size:11px">${esc(groupName)}</div></td>
+      <td style="text-align:left">${esc(c.label||"")}${c.sub?` — <span style="color:var(--ink-3)">${esc(c.sub)}</span>`:""}</td>
+      <td style="text-align:left;color:var(--ink-2)">${esc(arg)}</td></tr>`);
+  };
+
+  TCG.forEach(g => {
+    if (g.isMasterGroup && g.subgroups) {
+      g.subgroups.forEach(sg => {
+        sg.cmds.forEach(c => addCmdRow(c, `${g.name} — ${sg.subname}`));
+      });
+    } else if (g.cmds) {
+      g.cmds.forEach(c => addCmdRow(c, g.name));
+    }
+  });
+
+  tb.innerHTML = rows.length ? rows.join("")
+    : `<tr><td colspan="4" style="text-align:left;color:var(--ink-3)">Nothing matches "${esc(f)}".</td></tr>`;
+}
+$("#hp-find")?.addEventListener("input", e => buildReference(e.target.value));
+
+/* ---- downlink catalogue --------------------------------------------
+   Bulk products never come down the LoRa link — the server proxies the
+   payload's Wi-Fi file server. An unreachable Pi is the normal case here,
+   so it reports plainly instead of throwing. */
+let manifestCache = [];
+
+/* The payload's Wi-Fi radio is off until REQUEST_DATA_SVC and goes off again
+   on CLOSE_DATA_SVC — that is deliberate (it costs power, heat, and holds an
+   unauthenticated command port open). The operator should not have to know
+   that: any action needing the payload link brings it up itself, does the
+   work, and drops it again. */
+async function withPayloadLink(label, work){
+  const note = $("#im-note");
+  try{
+    // Already up? Then don't disturb it, and don't close it either.
+    let alreadyUp = false;
+    try{
+      const probe = await (await fetch("/api/downlink_manifest")).json();
+      alreadyUp = probe.status === "OK";
+    }catch(e){}
+
+    if (!alreadyUp){
+      if (note) note.textContent = `${label} — turning the payload Wi-Fi on…`;
+      await send("TC REQUEST_DATA_SVC");
+      let up = false;
+      for (let a = 1; a <= 30 && !up; a++){
+        if (note) note.textContent = `${label} — waiting for payload Wi-Fi… ${a*2}s`;
+        await new Promise(r=>setTimeout(r, 2000));
+        try{
+          const probe = await (await fetch("/api/downlink_manifest")).json();
+          if (probe.status === "OK"){ up = true; manifestCache = probe.files || []; }
+        }catch(e){}
+      }
+      if (!up){
+        if (note) note.textContent = "Payload Wi-Fi did not come up within 60 s. "
+          + "Check the Pi has an nmcli profile named 'payload-ap', and that this "
+          + "laptop is joined to it.";
+        return false;
+      }
+    }
+
+    await work();
+    if (!alreadyUp){
+      await send("TC CLOSE_DATA_SVC");
+      if (note) note.textContent += "  ·  payload Wi-Fi off again";
+    }
+    return true;
+  }catch(e){
+    if (note) note.textContent = `${label} failed: ${e}`;
+    return false;
+  }
+}
+
+
+async function fetchManifest(){
+  const btn = $("#mf-get"), note = $("#mf-note"), tb = $("#mf-tbl tbody");
+  if (btn){ btn.disabled = true; btn.textContent = "…"; }
+  try{
+    const d = await (await fetch("/api/downlink_manifest")).json();
+    /* The server normalises both of the payload's manifest shapes into one,
+       so name/type/sha256 are always present here regardless of whether a
+       file was auto-discovered or registered at capture time. */
+    const files = d.files || [];
+    manifestCache = files;
+    if (tb) tb.innerHTML = files.length ? files.map(f=>`<tr>
+      <td style="text-align:left">${esc(f.name)}</td>
+      <td>${esc(f.type || "—")}</td>
+      <td>${f.size_kb!=null ? esc(f.size_kb)+" kB" : "—"}</td>
+      <td class="hashcell" title="${esc(f.sha256||"")}">${esc((f.sha256||"—").substr(0,16))}</td>
+      <td style="text-align:right"><a class="minibtn" href="/api/downlink_file/${encodeURIComponent(f.name)}"
+        download="${esc(f.name)}">Get</a></td></tr>`).join("")
+      : `<tr><td colspan="5" style="text-align:left;color:var(--ink-3)">Catalogue is empty.</td></tr>`;
+    if (note) note.textContent = d.status === "OK"
+      ? `${files.length} product${files.length===1?"":"s"} onboard — ${d.host}`
+      : `Payload unreachable at ${d.host}. ${d.hint || d.msg || ""}`;
+    renderGallery(files, d);
+  }catch(e){
+    if (note) note.textContent = "Fetch failed: " + e;
+  }finally{
+    if (btn){ btn.disabled = false; btn.textContent = "Fetch"; }
+  }
+}
+
+/* ---- imagery gallery ------------------------------------------------
+   Thumbnails are served from the ground station's own cache, never straight
+   from the payload: its HTTP server handles one request at a time, so a grid
+   of concurrent <img> loads would serialise and the later ones would time
+   out. An uncached image is fetched once, on demand, then reused. */
+function renderGallery(files, d){
+  const gal = $("#im-gal"), note = $("#im-note");
+  if (!gal) return;
+  const imgs = (files || []).filter(f => f.is_image);
+  if (!imgs.length){
+    gal.innerHTML = `<div class="empty" style="grid-column:1/-1">${
+      d && d.status === "OK" ? "No images onboard yet." : "Payload not reachable."}</div>`;
+  } else {
+    gal.innerHTML = imgs.map(f=>`
+      <figure data-name="${esc(f.name)}">
+        <img loading="lazy" alt="${esc(f.name)}"
+             src="${f.cached ? "/payload_images/" : "/api/downlink_image/"}${encodeURIComponent(f.name)}">
+        <figcaption>${esc(f.name)}</figcaption>
+      </figure>`).join("");
+  }
+  if (note && d && d.status === "OK")
+    note.textContent = `${imgs.length} image${imgs.length===1?"":"s"} of ${files.length} product${files.length===1?"":"s"} — ${d.host}`;
+}
+
+$("#im-gal")?.addEventListener("click", e=>{
+  const fig = e.target.closest("figure"); if (!fig) return;
+  const name = fig.dataset.name;
+  $$("#im-gal figure").forEach(x=>x.classList.toggle("sel", x===fig));
+  const f = manifestCache.find(x=>x.name===name) || {};
+  $("#im-full").src = "/api/downlink_image/" + encodeURIComponent(name);
+  $("#im-dl").href  = "/api/downlink_file/" + encodeURIComponent(name);
+  $("#im-dl").setAttribute("download", name);
+  setTxt("im-meta", `${name}${f.size_kb!=null ? "  ·  "+f.size_kb+" kB" : ""}${f.utc ? "  ·  "+f.utc : ""}`);
+  $("#im-shot").hidden = false;
+});
+$("#im-close")?.addEventListener("click", ()=>{ $("#im-shot").hidden = true; });
+
+/* "Download payload data" — the flow Artas asked for: bring the server up,
+   pull everything, and check every SHA-256 against the manifest. Publishing
+   hashes is pointless if nothing verifies them. Sequential on purpose. */
+$("#im-sync")?.addEventListener("click", async ()=>{
+  const btn = $("#im-sync"), note = $("#im-note");
+  btn.disabled = true;
+  await withPayloadLink("Download", async ()=>{
+    await fetchManifest();
+    const files = manifestCache;
+    let ok = 0, bad = 0, failed = 0;
+    for (let i = 0; i < files.length; i++){
+      const f = files[i];
+      note.textContent = `Downloading ${i+1}/${files.length}: ${f.name}`;
+      try{
+        const r = await (await fetch(`/api/downlink_sync/${encodeURIComponent(f.name)}`
+                                     + `?sha256=${encodeURIComponent(f.sha256||"")}`)).json();
+        if (r.status === "OK") ok++;
+        else if (r.status === "HASH_MISMATCH"){ bad++; logLine(`!! SHA-256 mismatch: ${f.name}`); }
+        else failed++;
+      }catch(e){ failed++; }
+    }
+    await fetchManifest();
+    note.innerHTML = `Downloaded ${ok+bad+failed} file${ok+bad+failed===1?"":"s"} — `
+      + `<span class="vfy vfy-ok">${ok} verified</span>`
+      + (bad ? ` <span class="vfy vfy-bad">${bad} hash mismatch</span>` : "")
+      + (failed ? ` · ${failed} failed` : "");
+  });
+  btn.disabled = false;
+});
+
+async function downloadSigMF(name) {
+  if (!name) return;
+  const url = "/api/downlink_file/" + encodeURIComponent(name);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.style.display = "none";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  const note = $("#mf-note");
+  if (note) note.textContent = "Downloading " + name + "...";
+
+  try {
+    const res = await fetch(url);
+    if (res.ok) {
+      const text = await res.text();
+      if (name.endsWith(".json") || name.endsWith(".sigmf-meta")) {
+        try {
+          const json = JSON.parse(text);
+          const points = json.captures || json.sweep || json.doa_points || [];
+          if (Array.isArray(points)) {
+            points.forEach(p => {
+              if (p.doa != null || p.bearing != null) {
+                addDoaSweepPoint(p.doa != null ? p.doa : p.bearing, p.img || p.image);
+              }
+            });
+          }
+        } catch(e) {}
+      } else if (name.endsWith(".csv")) {
+        const lines = text.split("\n");
+        lines.forEach(line => {
+          const parts = line.split(",");
+          const val = parseFloat(parts[0]);
+          if (!isNaN(val)) {
+            addDoaSweepPoint(val, null);
+          }
+        });
+      }
+      if (note) note.textContent = "Downloaded and plotted " + name;
+    }
+  } catch(e) {
+    if (note) note.textContent = "Downloaded " + name;
+  }
+}
+window.downloadSigMF = downloadSigMF;
+
+/* Two ways to reach the payload, because both come up in practice:
+   the Pi on the same Wi-Fi as the laptop (keeps internet, address varies), or
+   the laptop attached directly to the Pi (fixed address, no infrastructure).
+   The only real difference is which IP to use, so this presets that and says
+   what the operator has to do on their side. */
+const PAYLOAD_MODES = {
+  lan:    {host:null,            port:8080, hint:"Searching this network for the payload…"},
+  ap:     {host:"192.168.4.1",   port:8080, hint:"Join the Pi's Wi-Fi (CUBESAT-PAYLOAD) on this laptop first."},
+  cable:  {host:"192.168.10.2",  port:8080, hint:"Ethernet cable to the Pi; set this laptop to 192.168.10.1/24."},
+  manual: {host:null,            port:8080, hint:"Type the payload address in the field below, then press Set."},
+};
+
+async function applyPayloadMode(){
+  const mode = $("#im-mode").value, m = PAYLOAD_MODES[mode], note = $("#im-note");
+  if (mode === "lan"){
+    const btn = $("#im-apply"); btn.disabled = true; btn.textContent = "…";
+    note.textContent = m.hint;
+    try{
+      const sc = await (await fetch("/api/pi_scan")).json();
+      if (sc.found && sc.found.length){
+        const f = sc.found[0];
+        $("#im-host").value = f.ip; $("#im-port").value = f.port;
+        await fetch("/api/pi_wifi", {method:"POST", headers:{"Content-Type":"application/json"},
+                                     body: JSON.stringify({host:f.ip, port:f.port})});
+        note.textContent = `Payload found at ${f.ip}:${f.port} — ${f.files} product(s).`;
+        await fetchManifest();
+      } else {
+        note.textContent = `No payload answered on ${sc.searched||"this network"}. `
+          + `Its file server only runs after REQUEST_DATA_SVC — press "Download payload data", `
+          + `which sends that for you.`;
+      }
+    }catch(e){ note.textContent = "Search failed: " + e; }
+    finally{ btn.disabled = false; btn.textContent = "Connect"; }
+    return;
+  }
+  if (m.host){
+    $("#im-host").value = m.host; $("#im-port").value = m.port;
+    await fetch("/api/pi_wifi", {method:"POST", headers:{"Content-Type":"application/json"},
+                                 body: JSON.stringify({host:m.host, port:m.port})});
+  }
+  note.textContent = m.hint;
+  if (m.host) await fetchManifest();
+}
+$("#im-apply")?.addEventListener("click", applyPayloadMode);
+$("#im-mode")?.addEventListener("change", ()=>{
+  const m = PAYLOAD_MODES[$("#im-mode").value];
+  if (m) setTxt("im-note", m.hint);
+});
+
+$("#im-set")?.addEventListener("click", async ()=>{
+  const host = $("#im-host").value.trim(), port = $("#im-port").value.trim() || "8080";
+  if (!host) return;
+  await fetch("/api/pi_wifi", {method:"POST", headers:{"Content-Type":"application/json"},
+                               body: JSON.stringify({host, port: Number(port)})});
+  fetchManifest();
+});
+
+$("#im-scan")?.addEventListener("click", async ()=>{
+  const note = $("#im-note"), btn = $("#im-scan");
+  btn.disabled = true; btn.textContent = "scanning…";
+  try{
+    /* Look for whoever answers /api/manifest the way the payload does. This
+       works on a shared LAN, where a DHCP lease tells us nothing because the
+       laptop is not the access point. */
+    note.textContent = "Searching the network for the payload…";
+    const sc = await (await fetch("/api/pi_scan")).json();
+    if (sc.found && sc.found.length){
+      const f = sc.found[0];
+      $("#im-host").value = f.ip;
+      $("#im-port").value = f.port;
+      await fetch("/api/pi_wifi", {method:"POST", headers:{"Content-Type":"application/json"},
+                                   body: JSON.stringify({host: f.ip, port: f.port})});
+      note.textContent = `Payload found at ${f.ip}:${f.port} — ${f.files} product(s). Set as the host.`;
+      await fetchManifest();
+      return;
+    }
+    note.textContent = `No payload answered on ${sc.searched || "this network"}. `
+      + `Its Wi-Fi server only runs after REQUEST_DATA_SVC, so start it first `
+      + `(or check the payload service is running on the Pi).`;
+  }catch(e){
+    note.textContent = "Scan failed: " + e;
+  }finally{
+    btn.disabled = false; btn.textContent = "Find Pi";
+  }
+  return;
+  // eslint-disable-next-line no-unreachable
+  try{
+    const d = await (await fetch("/api/pi_discover")).json();
+    $("#im-host").value = d.current?.host || "";
+    $("#im-port").value = d.current?.port || 8080;
+    const pi = (d.leases||[]).find(l=>/pi|raspberry|payload/i.test(l.host||""));
+    if (pi){ $("#im-host").value = pi.ip;
+             note.textContent = `Found "${pi.host}" at ${pi.ip} in the DHCP leases — press Set.`; }
+    else note.textContent = (d.leases||[]).length
+      ? `No Raspberry Pi in ${d.leases.length} DHCP lease(s). Only works when this laptop is the access point.`
+      : "No DHCP leases — this laptop is not acting as the access point.";
+  }catch(e){ note.textContent = "Discovery failed: " + e; }
+});
+
+/* Deliberately NOT polling to keep the Wi-Fi server alive. The bulk-download
+   service is on-demand by design: REQUEST_DATA_SVC opens it, CLOSE_DATA_SVC
+   shuts it, and the 600 s watchdog is a backstop. Auto-refreshing would hold
+   the radio up — and an unauthenticated command channel with it — for the
+   whole session, which is exactly what the on-demand design avoids. */
+
+$("#mf-get")?.addEventListener("click", ()=>{
+  const b = $("#mf-get"); b.disabled = true; b.textContent = "…";
+  withPayloadLink("Catalogue", fetchManifest).finally(()=>{
+    b.disabled = false; b.textContent = "Fetch";
+  });
+});
+
+/* ===================== Tasks 8-10: ADCS logger tab ===================== */
+async function sendTc(cmd){
+  const r = await fetch("/api/command", {method:"POST", headers:{"Content-Type":"application/json"},
+                                        body: JSON.stringify({command: cmd})});
+  return r.json();
+}
+$("#al-start").addEventListener("click", async ()=>{
+  const cmd = `TC ADCS_LOG ${$("#al-rate").value} ${$("#al-dur").value} ${$("#al-flags").value}`;
+  const j = await sendTc(cmd);
+  $("#al-out").textContent = `${cmd} → ${j.status}${j.msg ? " (" + j.msg + ")" : ""}`;
+});
+$("#al-stop").addEventListener("click", async ()=>{
+  const j = await sendTc("TC ADCS_LOG 0 0 0");
+  $("#al-out").textContent = `TC ADCS_LOG 0 0 0 (stop) → ${j.status}`;
+});
+function renderAdcsEvents(){
+  const evs = (T.events || []).filter(v => v.id === 0x70 || v.id === 0x71);
+  setHTML("al-events", evs.length ? evs.map(v => `<div class="e"><span class="t">${esc(pktStamp(v.utc))}</span>
+    <span class="s sev-${esc(v.severity)}">${esc(v.severity)}</span>
+    <span><span class="n">${esc(v.label || v.name)}</span> <span class="d">${esc(v.detail || "")}</span></span></div>`).join("")
+    : `<div class="empty">No ADCS log events yet.</div>`);
+}
+
+/* ===================== Tasks 11-13: payload analytics tab ===================== */
+async function loadAnalytics(){
+  let list;
+  try { list = await (await fetch("/api/payload/images")).json(); } catch(e){ return; }
+  const imgs = (list.images || []).filter(u => /\.(jpe?g|png)$/i.test(u)).slice(0, 36);
+  if (!imgs.length){ setHTML("an-gal", `<div class="empty">No payload products yet.</div>`); return; }
+  const cards = await Promise.all(imgs.map(async u => {
+    const name = u.split("/").pop();
+    let m = null;
+    try { const r = await fetch("/api/payload/meta/" + encodeURIComponent(name)); if (r.ok) m = await r.json(); } catch(e){}
+    const tags = [];
+    if (m && m.detection && m.detection.available)
+      tags.push(`<span class="tagx t-det">T11 ${m.detection.count} vehicle${m.detection.count === 1 ? "" : "s"} · ${m.detection.latency_ms} ms</span>`);
+    const an = m && (m.anomaly || (m.thermal && m.thermal.anomaly));
+    if (an && an.regions) an.regions.slice(0, 4).forEach(r => tags.push(
+      `<span class="tagx ${r.class.startsWith("burn") ? "t-burn" : "t-warm"}">T12 ${esc(r.class)} +${r.dt_peak_k} K · ${r.area_m2} m²</span>`));
+    if (m && m.fusion && m.fusion.cells) Object.entries(m.fusion.cells).filter(([c, n]) => c !== "normal" && n)
+      .forEach(([c, n]) => tags.push(`<span class="tagx t-fus">T13 ${esc(c)} ${m.fusion.area_m2[c]} m²</span>`));
+    const a = m && (m.adcs || m.adcs_at_start);
+    const att = a && a.rpy_deg ? `att R ${a.rpy_deg[0].toFixed(1)}° P ${a.rpy_deg[1].toFixed(1)}° Y ${a.rpy_deg[2].toFixed(1)}°` : "";
+    return `<div class="prod"><a href="${u}" target="_blank"><img src="${u}" alt="${esc(name)}" loading="lazy"></a>
+      <div class="meta"><b>${esc(name)}</b><br>${m ? esc(m.captured_utc || m.utc_datetime || "") : "no metadata"} ${att ? "· " + esc(att) : ""}
+      <div>${tags.join("") || '<span style="color:var(--ink-3)">no onboard analytics in metadata</span>'}</div></div></div>`;
+  }));
+  setHTML("an-gal", cards.join(""));
+}
+$("#an-refresh").addEventListener("click", loadAnalytics);
+
+const es = new EventSource("/events");
+es.addEventListener("image", ()=>{ if ($('.tab[data-p="analytics"]').getAttribute("aria-selected") === "true") loadAnalytics(); });
+es.addEventListener("telemetry", ev=>{
+  const prev = (T.events||[]).length;
+  T = JSON.parse(ev.data);
+  capture(); render(); drawAll();
+  if ($('.tab[data-p="adcslog"]').getAttribute("aria-selected") === "true") renderAdcsEvents();
+  const now = (T.events||[]).length;
+  if (now > prev && !$('.tab[data-p="events"]').getAttribute("aria-selected").includes("true")){
+    unseen += now - prev;
+    const b = $("#evtbadge"); b.hidden = false; b.textContent = unseen;
+  }
+});
+es.addEventListener("log", ev=>{ const d = JSON.parse(ev.data); logLine(d.line); });
+es.addEventListener("status", ev=>{
+  const d = JSON.parse(ev.data);
+  logLine(`link: ${d.status} (${d.port})`);
+});
+es.addEventListener("ack", ev=>{
+  const d = JSON.parse(ev.data);
+  logLine(`<< TC 0x${Number(d.cmd ?? d.cmd_id ?? 0).toString(16).toUpperCase()} ${d.verdict||""} ${d.failure&&d.failure!=="-"?d.failure:""}`);
+});
+es.onerror = ()=>{ const lp=$("#linkpill"); lp.textContent="GDS OFFLINE"; lp.className="pill p-crit"; };
+
+async function poll(){
+  try{ health = await (await fetch("/api/health")).json(); }catch(e){}
+  render(); drawAll();
+}
+setInterval(poll, 5000);
+/* This used to write UTC every second, silently undoing the PKT clock set in
+   render(). Two writers for one field; the ticker always won. */
+setInterval(()=>{ setTxt("utc", pktClock() + " PKT"); }, 1000);
+
+buildTC();
+selectTab(location.hash.slice(1) || "overview", false);
+$$("canvas[data-chart]").forEach(wireHover);
+/* Seed from the archive before the first live frame arrives, so a reload
+   opens on real history instead of four empty axes. Replays the same
+   conversions the live path uses rather than a second, divergent decoder. */
+async function seed(){
+  try{
+    const h = await (await fetch("/api/history?n=200")).json();
+    for (const rec of (h.frames||[])){
+      const f = rec.frame; if (!f) continue;
+      if (f.raw){
+        const r = f.raw, pres = r.pres|0;
+        if (pres & 0x01){
+          push("accel", r.bno_a.map(v=>v*1.01972));
+          push("gyro",  r.bno_g.map(v=>v/16));
+        }
+        if (pres & 0x02){ push("press",[r.bmp_p/100]); push("btemp",[r.bmp_t/100]); }
+      }
+      if (f.att) push("quat",[f.att.qw/16384, f.att.qx/16384, f.att.qy/16384, f.att.qz/16384]);
+      if (f.eps){ push("batv",[f.eps.bat_v/1000]); push("obct",[f.eps.obc_temp/100]); push("obct2",[f.eps.obc_temp/100]); }
+      if (f.payload) push("pi",[f.payload.cpu||0, f.payload.mem||0, (f.payload.cpu_temp||0)/100]);
+    }
+  }catch(e){}
+  drawAll();
+}
+fetch("/api/telemetry").then(r=>r.json()).then(d=>{ T=d; capture(); render(); return seed(); }).catch(()=>{});
+poll();
+logLine("ground data system connected");
+</script>
+</body>
+</html>

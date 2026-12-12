@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HK Service — RESOLVE GDS</title>
+<style>
+:root{
+  --bg:#f3f6fa; --surface:#ffffff; --surface-2:#eef3f8; --line:#d5e0ea;
+  --ink:#0b2540; --ink-2:#3c5670; --ink-3:#6b8299;
+  --good:#0a8f3c; --warn:#c77d00; --crit:#c62828; --accent:#00558E; --violet:#9085e9;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);padding:16px}
+h1{font-size:18px;margin:0 0 4px}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:0 0 10px;font-weight:600}
+a{color:var(--accent)}
+.sub{color:var(--ink-3);font-size:13px}
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px}
+.groups{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.g{background:var(--surface-2);border:1px solid var(--line);border-radius:4px;padding:10px;font-size:12px}
+.g b{font:600 14px var(--mono)}
+.g.off{opacity:.5}
+.g .p{color:var(--ink-2);font-family:var(--mono);word-break:break-word}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:13px var(--mono)}
+th{text-align:left;color:var(--ink-3);font-weight:500;border-bottom:1px solid var(--line);padding:4px 8px;white-space:nowrap}
+td{padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td.num{text-align:right}
+tr.inactive td{color:var(--ink-3)}
+.flag{font-size:11px;padding:0 5px;border-radius:3px;margin-right:3px;border:1px solid var(--line)}
+.flag.replayed{color:var(--violet);border-color:var(--violet)}
+.flag.unavailable{color:var(--crit);border-color:var(--crit)}
+.flag.critical{color:var(--warn);border-color:var(--warn)}
+.fresh{color:var(--good)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end}
+label{display:block;color:var(--ink-2);font-size:12px;margin-bottom:3px}
+input,select{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:13px var(--mono)}
+button{background:var(--accent);color:#fff;border:0;border-radius:4px;padding:7px 12px;font-weight:600;cursor:pointer}
+button.ghost{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
+.msg{font:12px var(--mono);color:var(--ink-2);margin-top:8px;min-height:18px}
+body.embed{padding:4px 2px}
+.tabs{display:flex;gap:6px;margin-bottom:6px}
+.tabs button{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:4px 16px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.plist h4{grid-column:1/-1;margin:6px 0 2px;font-size:11px;letter-spacing:.1em;color:var(--accent)}
+.plist label{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--ink);margin:0;cursor:pointer}
+.plist label small{color:var(--ink-3)}
+.crit{font:700 9.5px var(--mono);color:var(--warn);border:1px solid var(--warn);border-radius:3px;padding:0 3px;margin-left:4px}
+.tcline{font:12.5px var(--mono);background:#e3eef8;color:#003d68;border-radius:5px;padding:7px 10px;margin-top:10px}
+.warnbox{font-size:12.5px;color:var(--warn);margin-top:6px;min-height:4px}
+.card{box-shadow:0 1px 2px #0b254014}
+body.embed .top > div:first-child .sub{display:none}
+</style>
+</head>
+<body>
+<div class="top">
+  <div><h1>Housekeeping service — PUS 3, APID 0x120</h1>
+       <div class="sub">Task 5 · <a href="/">main dashboard</a></div></div>
+  <div class="sub">config v<b id="ver">—</b> · packets <b id="npk">0</b> · replayed <b id="nrp">0</b></div>
+</div>
+
+<div class="card">
+  <h2>Telecommand — change acquisition rates</h2>
+  <div class="tabs" id="mode">
+    <button data-m="PARAMS" class="on">Pick parameters</button>
+    <button data-m="SUBSYS">Whole subsystem</button>
+    <button data-m="GROUP">Existing group (SID)</button>
+  </div>
+  <div id="pickParams">
+    <div class="sub" style="margin:6px 0">Tick the parameters to move. They are regrouped into one packet (SID) at the new rate.</div>
+    <div class="plist" id="plist"></div>
+  </div>
+  <div id="pickSubsys" hidden>
+    <label for="subsys">Subsystem</label><select id="subsys"></select>
+    <div class="sub" id="subsysList" style="margin-top:6px"></div>
+  </div>
+  <div id="pickGroup" hidden>
+    <label for="sid">Group</label><select id="sid"></select>
+    <div class="sub" id="sidList" style="margin-top:6px"></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <div><label for="rate">New rate</label><select id="rate"></select></div>
+    <div><label for="act">Action</label><select id="act"><option value="1">collect at this rate</option><option value="0">stop collecting</option></select></div>
+    <button id="send">Send</button>
+  </div>
+  <div class="tcline" id="tcline"></div>
+  <div class="warnbox" id="warn"></div>
+  <div class="row" style="margin-top:12px">
+    <button class="ghost" id="report">Report group structures</button>
+    <button class="ghost" id="gate0" title="simulate the ground link going away: packets are buffered onboard">Downstream OFF (buffer)</button>
+    <button class="ghost" id="gate1" title="link back: buffered packets are replayed">Downstream ON (replay)</button>
+    <button class="ghost" id="defaults">Restore defaults</button>
+  </div>
+  <div class="msg" id="msg"></div>
+</div>
+
+<div class="card"><h2>HK groups (from structure reports)</h2><div class="groups" id="groups"></div></div>
+
+<div class="card">
+  <h2>Parameters</h2>
+  <div class="wrap"><table>
+    <thead><tr><th>Parameter</th><th>Value</th><th>Unit</th><th>SID</th><th>Configured</th>
+               <th>Measured</th><th>Last acquired</th><th>Flags</th></tr></thead>
+    <tbody id="params"></tbody>
+  </table></div>
+</div>
+
+<script>
+if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
+const $ = id => document.getElementById(id);
+let hk = {params:{}, groups:{}};
+
+async function tc(cmd){
+  try{
+    const j = await (await fetch("/api/command",{method:"POST",headers:{"Content-Type":"application/json"},
+                                              body:JSON.stringify({command:cmd})})).json();
+    $("msg").textContent = `${cmd} → ${j.status}${j.msg ? " ("+j.msg+")" : ""} — verdict appears in the main dashboard's command log`;
+  }catch(e){ $("msg").textContent = "uplink error: " + e; }
+}
+// ---- pickers built from the parameter database (Task05_HK_Telemetry/db/hk_param_db.json)
+let db = null, mode = "PARAMS";
+const hz = m => (m / 1000).toString().replace(/\.0+$/, "");
+async function loadDb(){
+  db = await (await fetch("/api/hk/db")).json();
+  const subs = db.subsystems;
+  $("rate").innerHTML = db.allowed_rates_mhz.slice().reverse().map(m => `<option value="${m}" ${m === 4000 ? "selected" : ""}>${hz(m)} Hz</option>`).join("");
+  $("subsys").innerHTML = Object.entries(subs).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
+  let html = "";
+  for (const [k, name] of Object.entries(subs)){
+    html += `<h4>${name}</h4>`;
+    db.parameters.filter(p => parseInt(p.id) >> 8 === +k).forEach(p => {
+      html += `<label><input type="checkbox" value="${p.id}"><span><b>${p.name}</b>${p.critical ? '<span class="crit">CRITICAL</span>' : ""}<br>
+        <small>${p.desc} · ${p.unit || "—"} · max ${hz(p.max_rate_mhz)} Hz${p.min_rate_mhz ? " · min " + hz(p.min_rate_mhz) + " Hz" : ""} · ${p.id}</small></span></label>`;
+    });
+  }
+  $("plist").innerHTML = html;
+  $("plist").querySelectorAll("input").forEach(e => e.onchange = preview);
+  ["rate", "act", "subsys", "sid"].forEach(id => $(id).onchange = preview);
+  preview();
+}
+document.querySelectorAll("#mode button").forEach(b => b.onclick = () => {
+  mode = b.dataset.m;
+  document.querySelectorAll("#mode button").forEach(x => x.classList.toggle("on", x === b));
+  $("pickParams").hidden = mode !== "PARAMS"; $("pickSubsys").hidden = mode !== "SUBSYS"; $("pickGroup").hidden = mode !== "GROUP";
+  preview();
+});
+function chosen(){
+  if (!db) return [];
+  if (mode === "PARAMS") return [...$("plist").querySelectorAll("input:checked")].map(e => db.parameters.find(p => p.id === e.value));
+  if (mode === "SUBSYS") return db.parameters.filter(p => parseInt(p.id) >> 8 === +$("subsys").value);
+  const g = hk.groups[$("sid").value]; return g ? db.parameters.filter(p => g.params.includes(p.name)) : [];
+}
+function line(){
+  const m = $("rate").value, a = $("act").value, ps = chosen();
+  if (mode === "PARAMS") return ps.length ? `TC HK_PARAMS ${m} ${a} ${ps.map(p => p.id).join(",")}` : "";
+  if (mode === "SUBSYS") return `TC HK_SUBSYS ${$("subsys").value} ${m} ${a}`;
+  return $("sid").value ? `TC HK_GROUP ${$("sid").value} ${m} ${a}` : "";
+}
+function preview(){
+  const ps = chosen(), m = +$("rate").value, a = $("act").value === "1";
+  $("subsysList").textContent = mode === "SUBSYS" ? ps.map(p => p.name).join(", ") : "";
+  const g = hk.groups[$("sid").value]; $("sidList").textContent = mode === "GROUP" && g ? `${g.params.join(", ")} — now ${hz(g.rate_mhz)} Hz` : "";
+  $("tcline").textContent = line() || (mode === "PARAMS" ? "tick at least one parameter" : "");
+  // what the OBC will say, so the operator is not surprised by a rejection
+  const w = [];
+  ps.forEach(p => {
+    if (a && m > p.max_rate_mhz) w.push(`${p.name}: ${hz(m)} Hz is above its ${hz(p.max_rate_mhz)} Hz limit`);
+    if (a && p.min_rate_mhz && m < p.min_rate_mhz) w.push(`${p.name}: below its ${hz(p.min_rate_mhz)} Hz safety floor`);
+    if (!a && p.critical) w.push(`${p.name} is safety-critical and cannot be stopped`);
+  });
+  $("warn").textContent = w.length ? "The spacecraft will reject this — " + w.join("; ") + "." : "";
+}
+function fillSids(){
+  const cur = $("sid").value;
+  $("sid").innerHTML = Object.values(hk.groups).sort((a, b) => a.sid - b.sid).map(g =>
+    `<option value="${g.sid}">SID ${g.sid} — ${g.params.slice(0, 3).join(", ")}${g.params.length > 3 ? " …" : ""} (${hz(g.rate_mhz)} Hz)</option>`).join("");
+  if (cur) $("sid").value = cur;
+}
+$("send").onclick = () => { const l = line(); if (l) tc(l); };
+$("report").onclick = () => tc("TC HK_REPORT 255");
+$("gate0").onclick = () => tc("TC HK_GATE 0");
+$("gate1").onclick = () => tc("TC HK_GATE 1");
+$("defaults").onclick = () => tc("TC HK_DEFAULTS");
+
+function render(){
+  fillSids();
+  $("ver").textContent = hk.config_version ?? "—";
+  $("npk").textContent = hk.packets ?? 0;
+  $("nrp").textContent = hk.replayed ?? 0;
+  $("groups").innerHTML = Object.values(hk.groups).sort((a,b)=>a.sid-b.sid).map(g =>
+    `<div class="g ${g.enabled ? "" : "off"}"><b>SID ${g.sid}</b> · ${g.rate_mhz/1000} Hz · ${g.samples_per_packet}/pkt
+     ${g.enabled ? "" : "· DISABLED"}<div class="p">${g.params.join(", ") || "(empty)"}</div></div>`).join("");
+  const now = Date.now()/1000;
+  $("params").innerHTML = Object.entries(hk.params).sort(([a],[b]) => a.localeCompare(b)).map(([n,p]) => {
+    const age = now - p.t;
+    return `<tr class="${p.active === false ? "inactive" : ""}"><td>${n}</td><td class="num">${p.eng}</td><td>${p.unit}</td>
+      <td class="num">${p.active === false ? "—" : p.sid}</td><td class="num">${p.active === false ? "off" : p.rate_cfg + " Hz"}</td>
+      <td class="num">${p.rate_meas != null ? p.rate_meas.toFixed(2) + " Hz" : "…"}</td>
+      <td class="${age < 2 ? "fresh" : ""}">${age < 3600 ? age.toFixed(1) + " s ago" : new Date(p.t*1000).toLocaleTimeString()}</td>
+      <td>${(p.flags||[]).map(f => `<span class="flag ${f}">${f}</span>`).join("")}</td></tr>`;
+  }).join("");
+}
+fetch("/api/hk").then(r => r.json()).then(j => { hk = j; render(); loadDb(); });
+// Embedded in the mission console: take live updates from the parent page (one stream per tab);
+// opened on its own, keep a stream of its own.
+function gsEvents(){
+  if (new URLSearchParams(location.search).has("embed") && window.parent !== window){
+    const h = {};
+    window.addEventListener("message", e => { if (e.origin === location.origin && e.data && e.data.gsEvent && h[e.data.gsEvent]) h[e.data.gsEvent].forEach(f => f({data: e.data.data})); });
+    return {addEventListener: (t, f) => (h[t] = h[t] || []).push(f)};
+  }
+  return new EventSource("/events");
+}
+gsEvents().addEventListener("hk", ev => { hk = JSON.parse(ev.data); render(); });
+setInterval(render, 1000);
+</script>
+</body>
+</html>

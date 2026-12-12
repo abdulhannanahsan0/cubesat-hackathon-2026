@@ -1,0 +1,137 @@
+========================================================================================
+   📖 MASTER GUIDE: doa_processor.py — Aerospace-Grade Coherent DOA System
+   Based on Sir Ahsan's Implementation Guide (bladeRF 2.0 micro xA4 & Raspberry Pi 5)
+   Module: sat_payload/comint/doa_processor.py & sat_payload/comint/doa_calibrator.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE SYSTEM? (CORE PURPOSE & PHYSICS):
+   - Nuand bladeRF 2.0 micro xA4 ke dono coherent RX channels (RX1 aur RX2) par 2 identical
+     monopole/dipole antennas lagaye jatay hain jinka spacing $d = \lambda / 2$ hota ha
+     (e.g., $d = 6.15\text{ cm}$ at $2.437\text{ GHz}$).
+   - Jab koi RF transmitter space mein kisi angle $\theta$ par transmit karta ha, to wave front
+     pehle antenna 1 par pohanchta ha aur thori dair baad antenna 2 par.
+   - Is path delay $\Delta \tau = \frac{d \sin\theta}{c}$ ki wajah say dono channels ke darmiyan
+     phase difference $\Delta \phi$ create hota ha:
+     $$\Delta \phi = 2\pi \frac{d}{\lambda} \sin\theta = k d \sin\theta$$
+   - Algorithm phase difference aur spatial covariance matrix compute karke incoming signal ka
+     exact Bearing Angle $\theta$ calculate karta ha:
+     $$\hat{\theta} = \arcsin\left(\frac{\lambda \Delta \phi}{2\pi d}\right)$$
+
+----------------------------------------------------------------------------------------
+2. CRITICAL ENGINEERING RULES & AD9361 DC GUARD (MEMORIZE THESE!):
+----------------------------------------------------------------------------------------
+   A. AD9361 DC LEAKAGE GUARD (`dc_guard_bins = 8`):
+      - Analog Devices AD9361 RFIC baseband DC (bin 0) par ek LO leakage spike chor deta ha.
+      - Ye DC spike dono channels par phase-identical ($0^\circ$) hota ha.
+      - Agar DC guard bins ko null na kiya jaye, to DC spike poore covariance matrix par dominate
+        karega aur **har incoming signal ka bearing zabardasti $0.0^\circ$ (boresight) par pin ho jayega!**
+      - Hamara module `select_bin(X, dc_guard=8)` use karke DC spike ko ignore karta ha.
+
+   B. STRICT BLADERF CONFIGURATION ORDERING (NEVER RETUNE IN-LOOP):
+      - Channel Phase Coherence maintain karne ke liye ordering strictly ye honi chahiye:
+        `Configure Channels -> sync_config(RX_X2) -> Enable Channels -> Read Stream`
+      - Capture ke dauran SDR ko retune nahi karna, kyunkay har frequency change par AD9361 ke
+        internal PLLs randomly re-lock hotay hain aur calibration phase offset $\psi$ change ho jata ha.
+
+   C. FORWARD-BACKWARD AVERAGING (`fb_average = True`):
+      - Uniform Linear Array (ULA) ke symmetry property use karke covariance matrix $R_{fb} = \frac{1}{2}(R + J R^* J)$
+        compute hota ha jahan $J$ exchange matrix ha.
+      - Ye single source ki phase stability ko $2\times$ enhance karta ha.
+
+   D. PARABOLIC PEAK REFINEMENT (`refine_peak`):
+      - Discrete spatial grid ($0.25^\circ$) ke aas-paas 3-point parabolic interpolation lagata ha,
+        jis say theoretical angle accuracy $\text{RMSE} < 0.01^\circ$ tak achieve hoti ha!
+
+----------------------------------------------------------------------------------------
+3. THE FIVE IMPLEMENTED ESTIMATION ALGORITHMS & TRADEOFFS:
+----------------------------------------------------------------------------------------
+   ┌──────────────────┬─────────────────────────────────────────────────────────────────┐
+   │ Algorithm        │ Operating Characteristics & Usage                               │
+   ├──────────────────┼─────────────────────────────────────────────────────────────────┤
+   │ 1. `music`       │ Subspace decomposition (En noise subspace). Sharpest pseudo-    │
+   │    (Recommended) │ spectrum peaks. Default mode for the flight demonstrator.       │
+   ├──────────────────┼─────────────────────────────────────────────────────────────────┤
+   │ 2. `rootmusic`   │ Closed-form polynomial root solving on unit circle. Fast,       │
+   │                  │ no grid search required. Optimal for M=2 and M=4 arrays.        │
+   ├──────────────────┼─────────────────────────────────────────────────────────────────┤
+   │ 3. `mvdr`        │ Capon beamformer with diagonal loading. Minimizes noise power   │
+   │                  │ while maintaining unity gain toward target.                     │
+   ├──────────────────┼─────────────────────────────────────────────────────────────────┤
+   │ 4. `bartlett`    │ Classical beamforming. Broadest peak, lowest computational cost.│
+   ├──────────────────┼─────────────────────────────────────────────────────────────────┤
+   │ 5. `interferometer` Closed-form phase-difference estimator. Instantaneous calculation│
+   │                  for single emitter (M=2, K=1).                                    │
+   └──────────────────┴─────────────────────────────────────────────────────────────────┘
+
+----------------------------------------------------------------------------------------
+4. HARDWARE PHASE & GAIN CALIBRATION WORKFLOW:
+----------------------------------------------------------------------------------------
+   bladeRF ke internal traces, SMA connectors, aur RF front-end mein fixed phase imbalance $\psi$
+   aur gain imbalance $g$ hota ha. Isay calibrate karna mandatory ha:
+
+   METHOD A: WIRED ON-BOARD TX CALIBRATION (Sir Ahsan's Recommended Laboratory Setup):
+   - Connections:
+     `bladeRF TX1 ──► 20-30 dB RF Attenuator ──► 2-Way Power Splitter ──┬──► bladeRF RX1`
+                                                                         └──► bladeRF RX2`
+   - Command:
+     ```bash
+     python sat_payload/comint/doa_calibrator.py
+     ```
+   - Working:
+     * TX1 par 200 kHz CW tone transmit hoti ha.
+     * Dono RX channels par signal read hota ha aur complex correction factor $c = g \cdot e^{-j\psi}$
+       calculate ho kar `config/rf_calibration.json` mein save ho jata ha.
+
+   ACCEPTANCE CRITERIA FOR VALID CALIBRATION:
+   - Coherence $> 0.95$ (Dono ports connected hain)
+   - Phase Residual Sigma $< 2.0^\circ$ (SNR high ha)
+   - Gain Ratio $0.5 < g < 2.0$ (Equal attenuation)
+   - Clipping Fraction $= 0.0\%$ (No ADC saturation)
+
+----------------------------------------------------------------------------------------
+5. QUALITY GATING & LOCK DECISION:
+----------------------------------------------------------------------------------------
+   Raw measurements Ground Station ko tabhi transmit hongi jab signal genuine ho:
+   - Condition 1: Post-FFT SNR $\ge 6.0\text{ dB}$ (Noise floor say upar)
+   - Condition 2: Spatial Coherence $\ge 0.75$ (Channel correlation verified)
+   - Agar gate fail ho: Telemetry status `VALID: False` (No Lock) mark hoga aur fake angles
+     suppress ho jayein ge (Showing the instrument refuse to answer on noise is real engineering!).
+
+----------------------------------------------------------------------------------------
+6. SYMPTOM ──► PARAMETER TROUBLESHOOTING LOOKUP TABLE (FROM SIR AHSAN GUIDE):
+----------------------------------------------------------------------------------------
+   ┌──────────────────────────────────────────────┬───────────────────────────────┬────────────────────────────────────────┐
+   │ What You See                                 │ Most Likely Cause             │ What to Change                         │
+   ├──────────────────────────────────────────────┼───────────────────────────────┼────────────────────────────────────────┤
+   │ Bearing is stable but constant (e.g. 0°)     │ DC offset dominating spectrum │ Increase `dc_guard_bins`; offset tone  │
+   │ Bearing mirrors left / right                 │ Sign convention inversion     │ Set `sign: -1` in config               │
+   │ Bearing correct at 0°, wrong at endfire      │ Incorrect antenna spacing $d$ │ Re-measure distance between phase ctrs │
+   │ Constant fixed offset on every angle         │ Calibration or mechanical bias│ Re-run calibration; set `boresight_deg`│
+   │ Bearing jitters by several degrees           │ Low SNR at target frequency   │ Raise TX power / RX gain; more frames  │
+   │ Needle lags the moving transmitter          │ Smoothing alpha too low       │ Raise `smoothing_alpha` toward 1.0     │
+   │ Drift observed over 20 minutes               │ Thermal warm-up drift of SDR  │ Let board warm up 5 min before cal     │
+   │ Gated out, no bearing reported               │ SNR or coherence below thresh │ Check frequency tuning & antenna cables│
+   │ Bearings pinned at ±90°                      │ Phase wrapped ($d/\lambda>0.5$│ Verify spacing $d \le \lambda/2$       │
+   └──────────────────────────────────────────────┴───────────────────────────────┴────────────────────────────────────────┘
+
+----------------------------------------------------------------------------------------
+7. DEMONSTRATION TALKING POINTS FOR SUPERVISORS (SIR NOMAN & SIR AHSAN):
+----------------------------------------------------------------------------------------
+   1. "Sir, humne bladeRF 2.0 micro xA4 ke synchronous RX_X2 interface par coherent 2-channel
+      Direction of Arrival engine implement kiya ha jo AD9361 DC-leakage guard, Forward-Backward
+      averaging, aur 3-point parabolic peak interpolation use karta ha."
+   2. "System 5 different array processing algorithms support karta ha: MUSIC, Root-MUSIC,
+      MVDR (Capon), Bartlett, aur Interferometer."
+   3. "System hardware phase offset $\psi$ aur gain imbalance $g$ ko wired loopback calibration
+      ke through measure karke JSON calibration matrix apply karta ha."
+   4. "Noise aur multipath reflections ko filter karne ke liye Eigen-SNR aur Spatial Coherence
+      quality gates implemented hain ta ke non-coherent noise par false angle emit na ho."
+
+----------------------------------------------------------------------------------------
+8. STANDALONE SYNTHETIC UNIT TEST:
+----------------------------------------------------------------------------------------
+   Run in terminal:
+   ```bash
+   python sat_payload/comint/test_doa.py
+   ```
+========================================================================================

@@ -1,0 +1,34 @@
+========================================================================================
+   📖 GUIDE: manifest_manager.py — Onboard File Manifest & Hash Registry
+   Module: sat_payload/storage/manifest_manager.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Jab bhi satellite par koi photo, video, thermal grid, ya COMINT SigMF burst save hota ha,
+     to ye module us file ki entry `/mission_data/manifest.json` catalog mein register karta ha.
+   - Har file ke liye calculate karta ha:
+     * File ID, Filename, Category
+     * File size (Bytes & KB)
+     * Cryptographic **SHA-256 Checksum** (ta ke Wi-Fi download ke baad ground verify kar sake)
+     * UTC Timestamp
+     * Downloaded Status (`True`/`False`)
+
+2. DOWNLINK INTEGRATION:
+   - Jab Ground Station Wi-Fi par connect hota ha, to sabse pehlay `manifest.json` fetch karta ha.
+   - Ground GUI har file ko download karke SHA-256 hash match karti ha. Agar hash match ho jaye to
+     file 100% corruption-free verify ho jati ha!
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, LoRa ke through Ground Station jab `GET_MANIFEST` bhejta ha, to Pi 5 compact summary
+     `FILES=14|TOTAL_KB=45120.0` bhejta ha."
+   - Full file list Wi-Fi HTTP download endpoint `/api/manifest` par available hoti ha.
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   from storage.manifest_manager import ManifestManager
+   mm = ManifestManager('test_mission_data')
+   print('Current Manifest Summary:', mm.get_summary_string())
+   "
+   ```
+========================================================================================

@@ -1,0 +1,148 @@
+    0.000  HK scheduler up: 27 parameters, 3 groups, db v1
+
+    1.012  >>>  report all HK structures (baseline)
+    1.012  TC(3,9) data=FF
+    1.012  TC(3,9) executed
+    1.012  S1 EXEC_OK    TC(3,9)
+
+   30.018  >>>  GYRO_X/Y/Z -> 10 Hz : regrouped into a new SID
+   30.018  TC(3,128) data=0027100103020502060207
+   30.018  3 parameter(s) -> SID 4 @ 10000 mHz
+   30.018  TC(3,128) executed
+   30.018  S1 EXEC_OK    TC(3,128)
+
+   60.016  >>>  SID1 (quaternion) 4 Hz -> 2 Hz
+   60.016  TC(3,31) data=0107D0
+   60.016  SID 1 rate -> 2000 mHz
+   60.016  TC(3,31) executed
+   60.016  S1 EXEC_OK    TC(3,31)
+
+   65.003  >>>  SID3 -> 1 Hz : rejected, BOOT_COUNT/PL_STORAGE limited to 0.2 Hz
+   65.003  TC(3,31) data=0303E8
+   65.003  TC(3,31) REJECTED: rate above parameter limit (code 0x23)
+   65.003  S1 EXEC_FAIL  TC(3,31)
+           failure code 0x23
+
+   75.016  >>>  EPS -> 2 Hz  (expect: rate above parameter limit)
+   75.016  TC(3,128) data=0107D00101
+   75.016  TC(3,128) REJECTED: rate above parameter limit (code 0x23)
+   75.016  S1 EXEC_FAIL  TC(3,128)
+           failure code 0x23
+
+   80.008  >>>  SID2 -> 3 Hz          : unsupported rate
+   80.008  TC(3,31) data=020BB8
+   80.008  TC(3,31) REJECTED: unsupported rate (code 0x22)
+   80.008  S1 EXEC_FAIL  TC(3,31)
+           failure code 0x22
+
+   81.009  >>>  BATT_V -> 0.1 Hz      : below its safety floor
+   81.009  TC(3,128) data=00006401010101
+   81.009  TC(3,128) REJECTED: would degrade safety-critical HK (code 0x24)
+   81.009  S1 EXEC_FAIL  TC(3,128)
+           failure code 0x24
+
+   82.021  >>>  disable SID2          : contains critical parameters
+   82.021  TC(3,6) data=02
+   82.021  TC(3,6) REJECTED: would degrade safety-critical HK (code 0x24)
+   82.021  S1 EXEC_FAIL  TC(3,6)
+           failure code 0x24
+
+   83.019  >>>  param 0x0999          : unknown parameter
+   83.019  TC(3,128) data=0003E801010999
+   83.019  TC(3,128) REJECTED: unknown parameter (code 0x21)
+   83.019  S1 EXEC_FAIL  TC(3,128)
+           failure code 0x21
+
+   84.019  >>>  SID9                  : unknown SID
+   84.019  TC(3,31) data=0903E8
+   84.019  TC(3,31) REJECTED: unknown SID (code 0x20)
+   84.019  S1 EXEC_FAIL  TC(3,31)
+           failure code 0x20
+
+   85.018  >>>  BATT_V listed twice   : conflicting request
+   85.018  TC(3,128) data=0003E8010201010101
+   85.018  TC(3,128) REJECTED: conflicting request (code 0x27)
+   85.018  S1 EXEC_FAIL  TC(3,128)
+           failure code 0x27
+
+   86.010  >>>  deactivate BATT_V     : critical, refused
+   86.010  TC(3,128) data=00000000010101
+   86.010  TC(3,128) REJECTED: would degrade safety-critical HK (code 0x24)
+   86.010  S1 EXEC_FAIL  TC(3,128)
+           failure code 0x24
+
+   87.011  >>>  truncated command     : bad length
+   87.011  TC(3,31) data=01
+   87.011  TC(3,31) REJECTED: bad length (code 0x06)
+   87.011  S1 EXEC_FAIL  TC(3,31)
+           failure code 0x06
+
+   95.025  >>>  subsystem 5 (PAYLOAD) deactivated
+   95.025  TC(3,128) data=0103E80005
+   95.025  4 parameter(s) deactivated
+   95.025  TC(3,128) executed
+   95.025  S1 EXEC_OK    TC(3,128)
+
+  110.007  >>>  subsystem 5 re-activated at 0.2 Hz -> joins SID3 (same rate)
+  110.007  TC(3,128) data=0100C80105
+  110.007  4 parameter(s) -> SID 3 @ 200 mHz
+  110.007  TC(3,128) executed
+  110.007  S1 EXEC_OK    TC(3,128)
+
+  115.015  >>>  GYRO_X/Y/Z back to 4 Hz: no enabled 4 Hz group left, SID4 reused at 4 Hz
+  115.015  TC(3,128) data=000FA00103020502060207
+  115.015  3 parameter(s) -> SID 4 @ 4000 mHz
+  115.015  TC(3,128) executed
+  115.015  S1 EXEC_OK    TC(3,128)
+
+  120.004  >>>  packetization/transmission path DOWN
+  120.004  TC(3,140) data=00
+  120.004  downstream UNAVAILABLE
+  120.004  TC(3,140) executed
+  120.004  S1 EXEC_OK    TC(3,140)
+  120.004  downstream unavailable: buffering HK
+
+  150.011  >>>  path back: buffered packets replayed oldest-first
+  150.011  TC(3,140) data=01
+  150.011  downstream AVAILABLE
+  150.011  TC(3,140) executed
+  150.011  S1 EXEC_OK    TC(3,140)
+  150.011  HK buffer drained (64 replayed in total)
+
+  155.006  >>>  send() refuses for 1.5 s
+  155.006  transmitter back-pressure for 1500 ms
+  155.006  downstream unavailable: buffering HK
+  156.517  HK buffer drained (69 replayed in total)
+
+  158.008  >>>  payload parameters unavailable
+  158.008  payload power OFF
+
+  170.003  >>> (step)
+  170.003  payload power ON
+
+  175.001  >>>  SID1 (attitude) off
+  175.001  TC(3,6) data=01
+  175.001  TC(3,6) executed
+  175.001  S1 EXEC_OK    TC(3,6)
+
+  185.003  >>>  one-shot report of SID1 while disabled
+  185.003  TC(3,27) data=01
+  185.003  TC(3,27) executed
+  185.003  S1 EXEC_OK    TC(3,27)
+
+  190.014  >>>  SID1 back on
+  190.014  TC(3,5) data=01
+  190.014  TC(3,5) executed
+  190.014  S1 EXEC_OK    TC(3,5)
+
+  200.002  >>>  final structure report
+  200.002  TC(3,9) data=FF
+  200.002  TC(3,9) executed
+  200.002  S1 EXEC_OK    TC(3,9)
+
+=== final statistics ===
+config_version 8
+packets sent 695 (replayed 69, buffered 101)
+dropped normal 32 critical 0
+acquisitions 2137, overruns 0, acquisition failures 8
+buffer depth at end 0

@@ -1,0 +1,44 @@
+========================================================================================
+   📖 GUIDE: trigger_recorder.py — Event-Triggered Native SigMF Baseband Recorder
+   Module: sat_payload/comint/trigger_recorder.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Continuous raw I/Q recording MicroSD card ko minutes mein full kar sakti ha (20 MSPS = 80 MB/sec!).
+   - Ye module **Event-Driven Trigger Recording** implement karta ha:
+     1. Passive energy detector spectrum monitor karta ha.
+     2. Jab valid signal trigger ho, to sirf specific $128\text{K}$ samples ($65536$ pre + $65536$ post) burst capture karta ha.
+     3. Ye data ko international open aerospace standard **SigMF (Signal Metadata Format)** mein save karta ha:
+        - `SIGMF_<ts>.sigmf-data` (Binary complex float32 samples)
+        - `SIGMF_<ts>.sigmf-meta` (JSON schema containing center frequency, sample rate, UTC timestamp, modulation label).
+
+2. SIGMF COMPLIANCE:
+   - Ye SigMF files standard signal analysis tools (jaise GNU Radio, Inspectrum, MATLAB) mein
+     directly open ho sakti hain!
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, LoRa say short summary `$COMINT_EVENT|BURST_SAVED:SIGMF_001.sigmf-data|MOD=QPSK|CONF=94%*` jayega."
+   - Full 512 KB SigMF binary file Wi-Fi download link say laptop par transfer hogi.
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   from storage.mission_storage import MissionStorage
+   from storage.manifest_manager import ManifestManager
+   from comint.comint_controller import COMINTController
+   from comint.signal_detector import SignalDetector
+   from comint.amc_classifier import AMCClassifier
+   from comint.trigger_recorder import TriggerRecorder
+
+   cfg = {'system': {'base_data_dir': 'test_mission_data'}, 'comint': {}}
+   st = MissionStorage(cfg)
+   mf = ManifestManager('test_mission_data')
+   sdr = COMINTController(cfg)
+   det = SignalDetector(cfg)
+   amc = AMCClassifier(cfg)
+   rec = TriggerRecorder(cfg, st, mf, sdr, det, amc)
+   status, details = rec.capture_triggered_burst()
+   print('Trigger Result:', status.name, details)
+   "
+   ```
+========================================================================================

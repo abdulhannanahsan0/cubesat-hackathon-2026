@@ -1,0 +1,37 @@
+========================================================================================
+   📖 GUIDE: watchdog_manager.py — Software Watchdogs & Auto-Timeout Protection
+   Module: sat_payload/core/watchdog_manager.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Real satellite operations mein agar koi hardware (jaise bladeRF ya USB camera) capture karte waqt
+     hang ho jaye ya ground say `STOP` command aana miss ho jaye, to satellite battery drain ho sakti ha.
+   - Ye module har long-running command par ek timer (Watchdog) lagata ha:
+     * Optical Video: Requested Duration + 3.0s
+     * COMINT Sweep: Max 300.0s
+     * Wi-Fi Download Session: Max 600.0s
+   - Agar deadline say pehlay kaam khatam na ho to Watchdog automatically trigger hota ha aur
+     safe teardown callback execute karta ha (Flush, Close, return `TIMEOUT` ACK).
+
+2. METHODS:
+   - `arm_watchdog(id, timeout_sec, callback)`: Timer start karta ha.
+   - `disarm_watchdog(id)`: Jab operation normally complete ho jaye to timer cancel karta ha.
+   - `pet_watchdog(id)`: Timer ko reset / extend karta ha.
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, agar koi payload command timeout ho jaye to Pi 5 foran ACK state `TIMEOUT` bhejta ha
+     ta ke Ground Station GUI par operator ko pata chal sake."
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   import time
+   from core.watchdog_manager import WatchdogManager
+   wm = WatchdogManager({})
+   wm.start()
+   wm.arm_watchdog('test_wd', 1.0, lambda: print('>>> WATCHDOG FIRED SUCCESSFULLY! <<<'))
+   time.sleep(1.5)
+   wm.stop()
+   "
+   ```
+========================================================================================

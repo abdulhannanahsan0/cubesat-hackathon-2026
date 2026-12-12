@@ -1,0 +1,37 @@
+========================================================================================
+   📖 GUIDE: wifi_server.py — On-Demand HTTP Bulk Data Download Server
+   Module: sat_payload/downlink/wifi_server.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - LoRa RF link high-volume payload data (JPEGs, MP4 videos, 512KB SigMF baseband captures)
+     transfer karne ke liye suitable nahi ha.
+   - Ye module Ground Station pass ke dauran **On-Demand High-Speed HTTP Server** launch karta ha:
+     * Ground Station LoRa telecommand bhejta ha: `REQUEST_DATA_SVC`
+     * Pi 5 Wi-Fi server port 8080 par launch karta ha.
+     * Pi 5 LoRa ke through Ground Station ko response bhejta ha: `WIFI_READY|IP=192.168.4.1:8080|FILES=12`
+     * Ground Station laptop browser / GUI script say high-speed batch download karta ha.
+     * Download complete hone par ground command bhejta ha: `CLOSE_DATA_SVC` (server auto-stops).
+
+2. BUILT-IN API ENDPOINTS:
+   - `GET http://<PI_IP>:8080/api/manifest`: JSON manifest return karta ha tamam files aur unke SHA-256 hashes ke sath.
+   - `GET http://<PI_IP>:8080/api/status`: Downlink server uptime aur status summary deta ha.
+   - `GET http://<PI_IP>:8080/optical/OPT_20260822_143000.jpg`: Direct media file download stream.
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, Ground Station GUI par ek 'Download Payload Data' button hona chahiye jo `REQUEST_DATA_SVC` bhej kar
+     Pi ke HTTP server say files sync kare aur SHA-256 integrity match kare."
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   from storage.manifest_manager import ManifestManager
+   from downlink.wifi_server import WiFiDownlinkServer
+   mf = ManifestManager('test_mission_data')
+   srv = WiFiDownlinkServer({'downlink': {'http_port': 8080}, 'system': {'base_data_dir': 'test_mission_data'}}, mf)
+   status, details = srv.start_server()
+   print('Server Start Result:', status.name, details)
+   srv.stop_server()
+   "
+   ```
+========================================================================================

@@ -1,0 +1,31 @@
+{
+  "log": "logs/sim_flight.csv",
+  "hold_s": [
+    60.1,
+    149.89
+  ],
+  "axes": {
+    "roll": {
+      "drift_deg_per_min": 22.945,
+      "mean_gyro_hold_dps": 0.3833,
+      "final_error_deg": 28.82
+    },
+    "pitch": {
+      "drift_deg_per_min": -18.079,
+      "mean_gyro_hold_dps": -0.303,
+      "final_error_deg": -55.41
+    },
+    "yaw": {
+      "drift_deg_per_min": 31.049,
+      "mean_gyro_hold_dps": 0.5198,
+      "final_error_deg": 64.64
+    }
+  },
+  "total_error_angle_rate_deg_per_min": 42.55,
+  "total_error_angle_end_deg": 135.6,
+  "truth_bias_dps": [
+    0.4,
+    -0.25,
+    0.6
+  ]
+}

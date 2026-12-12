@@ -1,0 +1,28 @@
+========================================================================================
+   📖 GUIDE: protocol_codec.py — ICD Binary Framing & Serialization Engine
+   Module: sat_payload/comms/protocol_codec.py
+   ICD Version: 0x02 (Frozen with ESP32 OBC)
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE?
+   - Raspberry Pi 5 aur Airborne ESP32 OBC ke darmiyan 3.3V UART serial link par pure binary
+     framing implement karta ha:
+     [0xAA 0x55][PROTO_VER=0x02][PKT_TYPE(1B)][SEQ_NUM(2B)][PAYLOAD_LEN(1B)][PAYLOAD...][CRC16(2B)]
+   - CRC-16/CCITT-FALSE (Polynomial 0x1021) calculate aur verify karta ha ta ke noisy RF/UART
+     wire par corrupted bytes detect ho sakein.
+   - 24-Class ONNX Modulation Class ID mapping table maintain karta ha (0=OOK, 4=QPSK, 21=FM, etc.).
+
+2. PACKET TYPES (PACKET TYPE ENUM):
+   - 0x01: CMD_REQUEST   (Ground -> ESP32 -> Pi 5 telecommand)
+   - 0x02: CMD_ACK       (Pi 5 -> ESP32 command lifecycle acknowledgement)
+   - 0x03: TM_PERIODIC   (Pi 5 -> ESP32 -> LoRa 12-byte health telemetry)
+   - 0x04: TM_EVENT      (Pi 5 -> ESP32 -> LoRa 13-byte thermal hotspot alert)
+   - 0x05: TM_COMINT     (Pi 5 -> ESP32 -> LoRa 15-byte live signal classification & DOA bearing)
+   - 0x06: HEARTBEAT     (Pi 5 -> ESP32 6-byte 2-second keepalive)
+   - 0x07: TLM_ARCHIVE   (ESP32 -> Pi 5 raw CCSDS housekeeping archive mirror)
+
+3. STANDALONE UNIT TEST:
+   ```bash
+   python sat_payload/comms/test_protocol_v2.py
+   ```
+========================================================================================

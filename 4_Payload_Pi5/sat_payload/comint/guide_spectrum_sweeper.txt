@@ -1,0 +1,48 @@
+========================================================================================
+   📖 GUIDE: spectrum_sweeper.py — Stepped Wideband RF Spectrum Sweeper
+   Module: sat_payload/comint/spectrum_sweeper.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - bladeRF instantaneous sample bandwidth (~20–40 MHz) mehdood hoti ha.
+   - Poora spectrum (e.g. 100 MHz to 500 MHz ya up to 6 GHz) scan karne ke liye ye module
+     **Stepped Sweeping Algorithm** execute karta ha:
+     1. Frequency $F_c$ par tune karta ha.
+     2. IQ samples acquire karta ha.
+     3. Signal Detector say active frequency peaks find karta ha.
+     4. AI Modulation Classifier say har signal ko identify karta ha.
+     5. Next step $\text{Step} = \text{Bandwidth} \times (1 - \text{Overlap})$ par retune karta ha.
+     6. Tamam detected signals ko `/mission_data/sweeps/SWEEP_<timestamp>.csv` table mein log karta ha.
+
+2. CSV OUTPUT SCHEMA:
+   ```csv
+   timestamp,center_freq_hz,detected_freq_hz,rel_power_db,snr_db,bw_khz,modulation,confidence_pct
+   1724350000.12,2400000000,2400250000,-38.5,16.2,200.0,QPSK,94.2
+   ```
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, sweep complete hone par Pi 5 concise ACK `FOUND=4_SIGNALS|SAVED:SWEEP_001.csv` return karta ha."
+   - Full CSV spectrum report Wi-Fi session mein ground par download hoti ha.
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   from storage.mission_storage import MissionStorage
+   from storage.manifest_manager import ManifestManager
+   from comint.comint_controller import COMINTController
+   from comint.signal_detector import SignalDetector
+   from comint.amc_classifier import AMCClassifier
+   from comint.spectrum_sweeper import SpectrumSweeper
+
+   cfg = {'system': {'base_data_dir': 'test_mission_data'}, 'comint': {'center_freq_hz': 2400000000, 'sample_rate_sps': 20000000}}
+   st = MissionStorage(cfg)
+   mf = ManifestManager('test_mission_data')
+   sdr = COMINTController(cfg)
+   det = SignalDetector(cfg)
+   amc = AMCClassifier(cfg)
+   sweeper = SpectrumSweeper(cfg, st, mf, sdr, det, amc)
+   status, details = sweeper.run_sweep(start_hz=2400000000, stop_hz=2440000000, step_hz=20000000)
+   print('Sweep Result:', status.name, details)
+   "
+   ```
+========================================================================================

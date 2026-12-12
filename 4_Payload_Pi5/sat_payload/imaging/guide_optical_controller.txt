@@ -1,0 +1,55 @@
+========================================================================================
+   📖 GUIDE: optical_controller.py — Optical Camera Still & Video Controller
+   Module: sat_payload/imaging/optical_controller.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Ye module USB Optical Camera ko control karta ha:
+     1. `capture_still()`: High-resolution picture leta ha, metadata JSON generate karta ha,
+        aur manifest mein register karta ha.
+     2. `record_video()`: Timed MP4 video clips (5s, 10s, 30s) record karta ha.
+   - Ye **Software Idle** follow karta ha: Camera handle sirf capture ke waqt open hota ha aur
+     kaam khatam hotay he close ho jata ha ta ke USB power aur CPU save rahay.
+   - Agar physical camera attached na ho (development environment), to synthetic test frame
+     generate karke pura pipeline test karta ha baghair crash huway!
+
+2. LINUX DRIVER & V4L2 VALIDATION COMMANDS:
+   Pi 5 par camera inspect karne ke liye:
+   ```bash
+   # Check attached video devices:
+   ls -l /dev/video*
+
+   # Query camera resolutions & formats:
+   v4l2-ctl --list-formats-ext -d /dev/video0
+   ```
+
+3. COMPANION METADATA JSON EXAMPLE:
+   ```json
+   {
+     "instrument": "Optical Camera",
+     "resolution": [1920, 1080],
+     "exposure_mode": "auto",
+     "iso": 100,
+     "gps": { "lat": 31.5204, "lon": 74.3587, "alt_m": 240.0 }
+   }
+   ```
+
+4. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, photo capture hone ke baad LoRa say ACK `IMAGE_SAVED:OPT_20260822_143000.jpg|SIZE=2400.1KB` jayega."
+   - Actual 2.4 MB JPEG image Wi-Fi data dump session mein download hogi.
+
+5. STANDALONE TEST:
+   ```bash
+   python -c "
+   from storage.mission_storage import MissionStorage
+   from storage.manifest_manager import ManifestManager
+   from imaging.optical_controller import OpticalController
+   cfg = {'system': {'base_data_dir': 'test_mission_data'}, 'imaging': {'optical_device_index': 0}}
+   st = MissionStorage(cfg)
+   mf = ManifestManager('test_mission_data')
+   opt = OpticalController(cfg, st, mf)
+   status, details = opt.capture_still({'exp': 'auto'})
+   print('Capture Result:', status.name, details)
+   "
+   ```
+========================================================================================

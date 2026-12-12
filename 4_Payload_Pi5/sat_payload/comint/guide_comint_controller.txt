@@ -1,0 +1,42 @@
+========================================================================================
+   📖 GUIDE: comint_controller.py — bladeRF 2.0 micro xA4 SDR Driver & FDIR
+   Module: sat_payload/comint/comint_controller.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Ye module Nuand bladeRF 2.0 micro xA4 Software Defined Radio (SDR) ka master hardware driver ha.
+   - Ye center frequency (47 MHz to 6 GHz), sample rate (20 MSPS), gain (30 dB), aur bandwidth configure karta ha.
+   - Ye synchronous I/Q samples (`complex64`) acquire karta ha jo DSP aur AI modulation classifier ko pass hotay hain.
+   - **FDIR (Fault Detection & Recovery)**: Agar USB streaming glitch ya disconnect aaye to 3 automated restart
+     attempts karta ha (1s backoff ke sath).
+   - **Software Idle**: Jab COMINT scan complete ho jaye to `bladerf_close()` call karke device ko idle
+     karta ha ta ke USB power aur thermal load minimize ho jaye.
+
+2. LINUX DRIVER & USB DETECTION COMMANDS:
+   Pi 5 par bladeRF check karne ke liye:
+   ```bash
+   # Check USB detection (Vendor:Product 2cf0:5250):
+   lsusb | grep -i Nuand
+
+   # Query bladeRF device info & FPGA version:
+   bladeRF-cli -e info
+   bladeRF-cli -e version
+   ```
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, bladeRF USB 3.0 port par connected ha aur heavy RF capture ke dauran ~4–6 Watts power draw karta ha."
+   - "OBC ko command execution status real-time update hoti rahay gi."
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   from comint.comint_controller import COMINTController
+   cfg = {'comint': {'center_freq_hz': 2400000000, 'sample_rate_sps': 20000000}}
+   sdr = COMINTController(cfg)
+   sdr.open_device()
+   iq = sdr.acquire_samples(4096)
+   print('Acquired IQ Samples:', len(iq), 'Type:', type(iq))
+   sdr.close_device()
+   "
+   ```
+========================================================================================

@@ -1,0 +1,74 @@
+{
+  "FULL_SURVEY": {
+    "description": "Comprehensive autonomous survey: Optical photo, thermal analytics, fusion composite, stepped COMINT sweep, and report compilation.",
+    "estimated_duration_sec": 45,
+    "steps": [
+      {
+        "step_num": 1,
+        "action": "CAPTURE_OPTICAL",
+        "params": { "exp": "auto", "iso": 100 },
+        "timeout_sec": 10.0
+      },
+      {
+        "step_num": 2,
+        "action": "CAPTURE_THERMAL",
+        "params": {},
+        "timeout_sec": 10.0
+      },
+      {
+        "step_num": 3,
+        "action": "CAPTURE_FUSION",
+        "params": {},
+        "timeout_sec": 15.0
+      },
+      {
+        "step_num": 4,
+        "action": "START_SPECTRUM_SWEEP",
+        "params": { "start_hz": 100000000, "stop_hz": 500000000, "step_hz": 20000000 },
+        "timeout_sec": 60.0
+      },
+      {
+        "step_num": 5,
+        "action": "GENERATE_REPORT",
+        "params": { "include_thermal": true, "include_comint": true },
+        "timeout_sec": 10.0
+      }
+    ]
+  },
+  "QUICK_IMAGING": {
+    "description": "Rapid multi-sensor imaging burst: Optical capture and thermal frame.",
+    "estimated_duration_sec": 15,
+    "steps": [
+      {
+        "step_num": 1,
+        "action": "CAPTURE_OPTICAL",
+        "params": { "exp": "auto" },
+        "timeout_sec": 10.0
+      },
+      {
+        "step_num": 2,
+        "action": "CAPTURE_THERMAL",
+        "params": {},
+        "timeout_sec": 10.0
+      }
+    ]
+  },
+  "COMINT_DEEP_SCAN": {
+    "description": "Stepped wideband sweep followed by automatic trigger burst recording and classification.",
+    "estimated_duration_sec": 120,
+    "steps": [
+      {
+        "step_num": 1,
+        "action": "START_SPECTRUM_SWEEP",
+        "params": { "start_hz": 400000000, "stop_hz": 6000000000, "step_hz": 40000000 },
+        "timeout_sec": 120.0
+      },
+      {
+        "step_num": 2,
+        "action": "GENERATE_REPORT",
+        "params": { "include_thermal": false, "include_comint": true },
+        "timeout_sec": 10.0
+      }
+    ]
+  }
+}

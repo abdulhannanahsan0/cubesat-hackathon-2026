@@ -1,0 +1,8 @@
+.pio/
+build/
+__pycache__/
+*.pyc
+.venv/
+1_OBC_ESP32/main/bench_wifi_creds.h
+5_Ground_Station/ground_station_dashboard/telemetry_archive/
+5_Ground_Station/ground_station_dashboard/payload_images/

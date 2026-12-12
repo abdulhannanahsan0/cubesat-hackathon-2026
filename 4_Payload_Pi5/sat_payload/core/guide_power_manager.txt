@@ -1,0 +1,31 @@
+========================================================================================
+   📖 GUIDE: power_manager.py — Software Power Management & Thermal Guardrails
+   Module: sat_payload/core/power_manager.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Ye module Raspberry Pi 5 ke SoC CPU temperature ko continuously monitor karta ha.
+   - Ye software thermal guardrails ($75^\circ\text{C}$ warning, $82^\circ\text{C}$ DSP throttle, $88^\circ\text{C}$ critical auto-stop)
+     evaluate karta ha ta ke heavy AI inference aur FFT operations ke dauran Pi overheating say protect rahay.
+   - Ye inactivity timer maintain karta ha ta ke agar koi instrument baghair zaroorat ke chal raha ho to
+     preset timeout par automatically software-idle mein chala jaye.
+
+2. SOFTWARE IDLE VS PHYSICAL POWER GATING:
+   - Software Idle: Resources ko close karke CPU load ko minimum karta ha (implemented here).
+   - Hardware Power Gating: EPS load switch toggle karke $0.00\text{ W}$ karta ha (OBC GPIOs say controlled).
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, agar Pi 5 par CPU temp $88^\circ\text{C}$ cross kare to Pi emergency alert bhejta ha
+     aur heavy payloads ko suspend kar deta ha."
+   - "EPS side par agar battery cutoff reach ho to OBC say `ENTER_SAFE_MODE` command issue karna."
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   from core.power_manager import PowerManager
+   cfg = {'power': {'cpu_warn_c': 75.0, 'cpu_throttle_c': 82.0, 'cpu_critical_c': 88.0, 'inactivity_idle_timeout_sec': 5.0}}
+   pm = PowerManager(cfg)
+   print('Current CPU Temp:', pm.get_cpu_temperature(), '°C')
+   "
+   ```
+========================================================================================

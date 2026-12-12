@@ -1,0 +1,54 @@
+========================================================================================
+   📖 GUIDE: sequence_executor.py — Autonomous Multi-Payload Sequence Engine
+   Module: sat_payload/mission/sequence_executor.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Ground Station say bar-bar alag-alag commands bhejne ki bajaye, satellite ko single high-level command
+     di ja sakti ha (e.g. `RUN_MISSION_SEQ|SEQ_ID=FULL_SURVEY`).
+   - Ye module `config/mission_sequences.json` say pre-programmed multi-payload plan execute karta ha:
+     * Step 1: Optical Photo capture
+     * Step 2: Thermal Grid analysis
+     * Step 3: Optical + Thermal Composite Fusion
+     * Step 4: Stepped Wideband COMINT Spectrum Sweep
+     * Step 5: Final Mission Summary Report compilation.
+   - Har step par error checking aur cooperative preemption (`ABORT_MISSION`) support karta ha.
+
+2. PRE-PROGRAMMED SEQUENCES IN `mission_sequences.json`:
+   - `FULL_SURVEY`: Complete multi-instrument survey (~45 seconds)
+   - `QUICK_IMAGING`: Rapid optical + thermal burst (~15 seconds)
+   - `COMINT_DEEP_SCAN`: Wideband spectrum scan + AI classification (~120 seconds)
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, Ground Station GUI par operator 'FULL_SURVEY' sequence select karke execute kar sakta ha."
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   from storage.mission_storage import MissionStorage
+   from storage.manifest_manager import ManifestManager
+   from imaging.optical_controller import OpticalController
+   from imaging.thermal_controller import ThermalController
+   from imaging.fusion_visualizer import FusionVisualizer
+   from comint.comint_controller import COMINTController
+   from comint.signal_detector import SignalDetector
+   from comint.amc_classifier import AMCClassifier
+   from comint.spectrum_sweeper import SpectrumSweeper
+   from mission.sequence_executor import SequenceExecutor
+
+   cfg = {'system': {'base_data_dir': 'test_mission_data'}, 'imaging': {}, 'comint': {}}
+   st = MissionStorage(cfg)
+   mf = ManifestManager('test_mission_data')
+   opt = OpticalController(cfg, st, mf)
+   thm = ThermalController(cfg, st, mf)
+   fus = FusionVisualizer(cfg, st, mf, opt, thm)
+   sdr = COMINTController(cfg)
+   det = SignalDetector(cfg)
+   amc = AMCClassifier(cfg)
+   swp = SpectrumSweeper(cfg, st, mf, sdr, det, amc)
+   seq = SequenceExecutor(cfg, st, mf, opt, thm, fus, swp, 'config/mission_sequences.json')
+   status, details = seq.run_sequence('QUICK_IMAGING')
+   print('Sequence Result:', status.name, details)
+   "
+   ```
+========================================================================================

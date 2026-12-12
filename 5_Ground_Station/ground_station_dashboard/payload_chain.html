@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payload Chain — RESOLVE GDS</title>
+<style>
+:root{
+  --bg:#f3f6fa; --surface:#ffffff; --surface-2:#eef3f8; --line:#d5e0ea;
+  --ink:#0b2540; --ink-2:#3c5670; --ink-3:#6b8299;
+  --good:#0a8f3c; --warn:#c77d00; --crit:#c62828; --accent:#00558E; --violet:#9085e9;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--sans);padding:16px}
+h1{font-size:18px;margin:0 0 4px}
+h2{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);margin:0 0 10px;font-weight:600}
+a{color:var(--accent)}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin-bottom:16px}
+.sub{color:var(--ink-3);font-size:13px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:14px}
+.badge{font:600 13px var(--mono);padding:4px 10px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line)}
+.badge.TMTC{color:var(--good);border-color:var(--good)}
+.badge.ARMED,.badge.FIRED{color:var(--warn);border-color:var(--warn)}
+.badge.PAYLOAD_TX{color:var(--violet);border-color:var(--violet)}
+label{display:block;color:var(--ink-2);font-size:12px;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+input,select{background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 8px;font:14px var(--mono);width:110px}
+button{background:var(--accent);color:#fff;border:0;border-radius:4px;padding:8px 14px;font-weight:600;cursor:pointer}
+button.ghost{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+.count{font:600 40px var(--mono);margin-top:10px}
+ol.steps{list-style:none;margin:0;padding:0;counter-reset:s}
+ol.steps li{counter-increment:s;display:flex;gap:10px;padding:5px 0;color:var(--ink-3);border-bottom:1px solid var(--line)}
+ol.steps li::before{content:counter(s);font:600 12px var(--mono);width:20px;height:20px;border-radius:50%;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;flex:none}
+ol.steps li.done{color:var(--ink)}
+ol.steps li.done::before{background:var(--good);border-color:var(--good);color:#000}
+ol.steps li.now{color:var(--violet)}
+ol.steps li.now::before{border-color:var(--violet)}
+.media{background:#000;border-radius:4px;aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--ink-3)}
+.media img{width:100%;height:100%;object-fit:contain}
+table{border-collapse:collapse;width:100%;font:13px var(--mono)}
+td{padding:3px 6px;border-bottom:1px solid var(--line)}
+td:first-child{color:var(--ink-3);width:40%}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.src{font-size:11px;color:var(--ink-3);margin:6px 0 2px}
+.stale{color:var(--crit)}
+.log{font:12px var(--mono);max-height:220px;overflow:auto}
+.log div{padding:2px 0;border-bottom:1px solid var(--line)}
+.msg{font:12px var(--mono);color:var(--ink-2);min-height:18px;margin-top:6px}
+body.embed{padding:4px 2px}
+.card{box-shadow:0 1px 2px #0b254014}
+body.embed .top > div:first-child .sub{display:none}
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>Payload Chain — time-tagged imaging over ESP-NOW + Wi-Fi</h1>
+    <div class="sub">Task 3 · <a href="/">main dashboard</a></div>
+  </div>
+  <div>Channel <span id="state" class="badge TMTC">TMTC</span></div>
+  <div class="sub">Policy <b id="policy">EXCLUSIVE</b> · Plan <b id="plan">—</b></div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>1 · Plan the imaging</h2>
+    <div class="row">
+      <div><label for="delay">Delay (s)</label><input id="delay" type="number" min="1" max="3600" value="15"></div>
+      <div><label for="mode">Product</label>
+        <select id="mode"><option value="0">Still image</option><option value="1">Live video</option></select></div>
+      <div><label for="dur">Video length (s)</label><input id="dur" type="number" min="1" max="120" value="15"></div>
+      <button id="go">Uplink plan</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <div class="sub">Channel policy:</div>
+      <button class="ghost" data-pol="0">Exclusive hand-over</button>
+      <button class="ghost" data-pol="1">Shared (bonus)</button>
+    </div>
+    <div class="msg" id="msg"></div>
+    <div class="count" id="count">--</div>
+    <div class="sub" id="countlbl">no plan armed</div>
+  </div>
+
+  <div class="card">
+    <h2>Chain progress</h2>
+    <ol class="steps" id="steps">
+      <li>Ground uplinks the imaging plan over ESP-NOW</li>
+      <li>OBC waits, then commands the Pi with its ADCS snapshot</li>
+      <li>Pi captures and stores the product on its SD card</li>
+      <li>Pi negotiates the channel with the OBC</li>
+      <li>Pi sends the image / video to ground over Wi-Fi</li>
+      <li>Pi releases the channel, OBC resumes TM/TC</li>
+      <li>Ground displays the product with its ADCS parameters</li>
+    </ol>
+  </div>
+
+  <div class="card">
+    <h2>Live video from payload</h2>
+    <div class="media" id="live"><span>stream starts when the payload holds the channel</span></div>
+    <div class="msg" id="livemsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Attitude — two independent paths</h2>
+    <div class="two">
+      <div>
+        <div class="src">via payload Wi-Fi (OBC → Pi @ 5 Hz)</div>
+        <table id="adcsPl"></table>
+      </div>
+      <div>
+        <div class="src">via ESP-NOW TM (APID 0x200)</div>
+        <table id="adcsTm"></table>
+      </div>
+    </div>
+    <div class="msg" id="adcsmsg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Latest product</h2>
+    <div class="media" id="img"><span>no product yet</span></div>
+    <div class="src" id="imgname"></div>
+  </div>
+
+  <div class="card">
+    <h2>ADCS at the instant of imaging</h2>
+    <table id="meta"></table>
+  </div>
+
+  <div class="card">
+    <h2>Chain events</h2>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<script>
+if (new URLSearchParams(location.search).has("embed")) document.body.classList.add("embed");
+const $ = id => document.getElementById(id);
+const fmt = (v, d=2) => (typeof v === "number" ? v.toFixed(d) : (v ?? "—"));
+let chain = {state:"TMTC", log:[]};
+let liveOn = false, adcsTimer = null, lastPlAdcs = 0, lastTm = 0;
+
+function rows(tbl, pairs){
+  tbl.innerHTML = pairs.map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+}
+function quatToEuler(w,x,y,z){
+  const r = Math.atan2(2*(w*x+y*z), 1-2*(x*x+y*y));
+  const p = Math.asin(Math.max(-1, Math.min(1, 2*(w*y-z*x))));
+  const yw = Math.atan2(2*(w*z+x*y), 1-2*(y*y+z*z));
+  return [r,p,yw].map(a => a*180/Math.PI);
+}
+async function send(cmd){
+  try{
+    const r = await fetch("/api/command",{method:"POST",headers:{"Content-Type":"application/json"},
+                                          body:JSON.stringify({command:cmd})});
+    const j = await r.json();
+    $("msg").textContent = `${cmd} → ${j.status}${j.msg ? " ("+j.msg+")" : ""}`;
+  }catch(e){ $("msg").textContent = "uplink error: "+e; }
+}
+$("go").onclick = () => send(`TC SCHEDULE_IMAGING ${$("delay").value} ${$("mode").value} ${$("dur").value}`);
+document.querySelectorAll("[data-pol]").forEach(b => b.onclick = () => send(`TC CHANNEL_POLICY ${b.dataset.pol}`));
+
+function stepIndex(c){
+  switch(c.state){
+    case "ARMED": return 1;
+    case "FIRED": return 2;
+    case "PAYLOAD_TX": return 4;
+    default: return c.resumed_at ? 7 : 0;
+  }
+}
+function renderChain(){
+  const c = chain;
+  $("state").textContent = c.state; $("state").className = "badge " + c.state;
+  if (c.policy) $("policy").textContent = c.policy;
+  $("plan").textContent = c.plan != null ? "#"+c.plan + (c.mode ? " ("+c.mode+")" : "") : "—";
+  const n = stepIndex(c);
+  [...$("steps").children].forEach((li,i) => li.className = i < n ? "done" : (i === n && c.state !== "TMTC" ? "now" : ""));
+  $("log").innerHTML = (c.log||[]).map(e =>
+    `<div>${new Date(e.t*1000).toLocaleTimeString()} ${e.name} — ${e.detail}</div>`).join("");
+  const wantLive = c.state === "PAYLOAD_TX";
+  if (wantLive !== liveOn) setLive(wantLive);
+}
+function setLive(on){
+  liveOn = on;
+  if (on){
+    if (chain.mode === "video")
+      $("live").innerHTML = `<img alt="Live payload video" src="/api/live/stream?t=${Date.now()}">`;
+    adcsTimer = setInterval(pollPayloadAdcs, 200);
+  } else {
+    $("live").innerHTML = "<span>stream ended — channel back with TM/TC</span>";
+    clearInterval(adcsTimer);
+  }
+}
+async function pollPayloadAdcs(){
+  try{
+    const j = await (await fetch("/api/live/adcs")).json();
+    if (j.status !== "OK" || !j.adcs || !j.adcs.rpy_deg) return;
+    const a = j.adcs; lastPlAdcs = Date.now();
+    rows($("adcsPl"), [["roll / pitch / yaw", a.rpy_deg.map(v=>fmt(v)).join(" / ")+" °"],
+                       ["rates", (a.gyro_dps||[]).map(v=>fmt(v)).join(" / ")+" °/s"],
+                       ["q", (a.q||[]).map(v=>fmt(v,3)).join(" ")],
+                       ["OBC time", fmt(a.adcs_t,3)]]);
+  }catch(e){}
+}
+function onTelemetry(t){
+  const n = t.nav; if (!n || n.qw == null) return;
+  lastTm = Date.now();
+  const e = quatToEuler(n.qw,n.qx,n.qy,n.qz);
+  rows($("adcsTm"), [["roll / pitch / yaw", e.map(v=>fmt(v)).join(" / ")+" °"],
+                     ["q", [n.qw,n.qx,n.qy,n.qz].map(v=>fmt(v,3)).join(" ")],
+                     ["received", new Date().toLocaleTimeString()]]);
+}
+function showProduct(name, url, meta){
+  $("imgname").innerHTML = `${name} · <a href="${url}" download>download</a>`;
+  $("img").innerHTML = name.toLowerCase().endsWith(".mp4")
+    ? `<video controls src="${url}" style="width:100%;height:100%"></video>`
+    : `<img alt="Payload product ${name}" src="${url}">`;
+  const a = (meta && meta.adcs) || (meta && meta.adcs_at_start) || {};
+  rows($("meta"), [
+    ["plan", meta && meta.plan != null ? "#"+meta.plan : "—"],
+    ["OBC time at imaging", fmt(a.adcs_t,3)],
+    ["roll / pitch / yaw", (a.rpy_deg||[]).map(v=>fmt(v)).join(" / ")+" °"],
+    ["body rates", (a.gyro_dps||[]).map(v=>fmt(v)).join(" / ")+" °/s"],
+    ["quaternion w x y z", (a.q||[]).map(v=>fmt(v,4)).join(" ")],
+    ["attitude valid", a.att_valid ? "yes" : "NO"],
+    ["captured (Pi UTC)", meta && meta.captured_utc || "—"],
+    ["received at ground", meta && meta.ground_rx_utc || "—"],
+    ["channel policy", meta && meta.channel_policy != null ? (meta.channel_policy ? "SHARED":"EXCLUSIVE") : "—"],
+    ["vehicles detected onboard", meta && meta.detection ? (meta.detection.available
+        ? `${meta.detection.count} (${meta.detection.latency_ms} ms, ${meta.detection.model})` : "detector unavailable") : "—"],
+  ]);
+}
+setInterval(() => {
+  if (chain.state === "ARMED" && chain.fire_at){
+    const s = Math.max(0, chain.fire_at - Date.now()/1000);
+    $("count").textContent = "T-" + s.toFixed(1) + "s"; $("countlbl").textContent = "until imaging";
+  } else if (chain.state === "PAYLOAD_TX" && chain.handover_at){
+    $("count").textContent = (Date.now()/1000 - chain.handover_at).toFixed(1) + "s";
+    $("countlbl").textContent = "payload holding the channel";
+  } else if (chain.outage_s != null){
+    $("count").textContent = chain.outage_s + "s"; $("countlbl").textContent = "last hand-over duration";
+  }
+  const plOld = Date.now() - lastPlAdcs > 2000, tmOld = Date.now() - lastTm > 3000;
+  $("adcsmsg").innerHTML = (liveOn && plOld ? '<span class="stale">payload ADCS stale </span>' : "")
+                         + (tmOld ? '<span class="stale">ESP-NOW TM silent' + (chain.state==="PAYLOAD_TX" && chain.policy==="EXCLUSIVE" ? " (expected: exclusive hand-over)" : "") + "</span>" : "");
+}, 200);
+
+fetch("/api/payload_chain").then(r=>r.json()).then(c => { chain = c; renderChain(); });
+fetch("/api/payload/latest").then(r=>r.json()).then(j => { if (j.name) showProduct(j.name, j.url, j.meta); });
+// Embedded in the mission console: take live updates from the parent page (one stream per tab);
+// opened on its own, keep a stream of its own.
+function gsEvents(){
+  if (new URLSearchParams(location.search).has("embed") && window.parent !== window){
+    const h = {};
+    window.addEventListener("message", e => { if (e.origin === location.origin && e.data && e.data.gsEvent && h[e.data.gsEvent]) h[e.data.gsEvent].forEach(f => f({data: e.data.data})); });
+    return {addEventListener: (t, f) => (h[t] = h[t] || []).push(f)};
+  }
+  return new EventSource("/events");
+}
+const es = gsEvents();
+es.addEventListener("chain", ev => { chain = JSON.parse(ev.data); renderChain(); });
+es.addEventListener("telemetry", ev => onTelemetry(JSON.parse(ev.data)));
+es.addEventListener("image", ev => { const d = JSON.parse(ev.data); showProduct(d.name, d.url, d.meta); });
+</script>
+</body>
+</html>

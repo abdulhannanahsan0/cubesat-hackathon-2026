@@ -1,0 +1,54 @@
+{
+  "mode": "video",
+  "policy": "exclusive",
+  "obc_view": [
+    {
+      "result": 0,
+      "bytes": 654123,
+      "replayed": 21,
+      "held_s": 10.7
+    },
+    {
+      "ack_state": 4,
+      "details": "STREAMED:120f@11.97fps|638KB|SAVED:LIVE_20261008_115045.mp4"
+    }
+  ],
+  "pi_channel_history": [
+    {
+      "event": "request",
+      "kind": 2,
+      "granted": true,
+      "policy": 0,
+      "latency_s": 0.305
+    },
+    {
+      "event": "release",
+      "result": 0,
+      "bytes": 654123,
+      "held_s": 10.4
+    }
+  ],
+  "gds_chain": {
+    "state": "TMTC",
+    "plan": 1,
+    "fire_at": 1791442245.2100177,
+    "delay_s": 3,
+    "mode": "video",
+    "fired_at": 1791442245.2108002,
+    "policy": "EXCLUSIVE",
+    "grant_s": 35,
+    "handover_at": 1791442245.2181015,
+    "replayed": 21,
+    "resumed_at": 1791442255.93223,
+    "outage_s": 10.7
+  },
+  "gds_events": [
+    "IMAGING_SCHEDULED",
+    "IMAGING_FIRED",
+    "CHANNEL_HANDOVER",
+    "CHANNEL_RESUMED"
+  ],
+  "gds_latest_product": {
+    "status": "EMPTY"
+  }
+}

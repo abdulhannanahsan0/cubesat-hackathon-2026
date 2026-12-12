@@ -1,0 +1,38 @@
+========================================================================================
+   📖 GUIDE: signal_detector.py — PSD Computation & Dynamic Noise Floor Estimation
+   Module: sat_payload/comint/signal_detector.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Raw I/Q samples say frequency spectrum analyse karta ha.
+   - 4 key processing steps execute karta ha:
+     1. `Hanning Windowed FFT`: 8192-point FFT compute karke spectral leakage reduce karta ha.
+     2. `Power Spectral Density (PSD)`: Har frequency bin ki power (dB) nikalta ha.
+     3. `Dynamic Noise Floor`: Median filtering ke through environment ka background noise floor estimate karta ha.
+     4. `Peak Signal Detection`: Jo frequency peaks noise floor say $+10\text{ dB}$ (configurable) zyada houn,
+        unhe candidate signals mark karke exact Carrier Frequency, SNR, aur Bandwidth compute karta ha.
+
+2. CANDIDATE EXTRACTION METRICS:
+   - `freq_hz`: Exact detected RF carrier frequency
+   - `rel_power_db`: Relative spectral peak power
+   - `snr_db`: Signal-to-Noise Ratio ($P_{peak} - P_{noise}$)
+   - `bw_khz`: Occupied bandwidth around peak
+
+3. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, jab spectrum mein koi new signal detect ho to Pi 5 foran `$SIGNAL_EVENT|FREQ=2412.5|BW=200|SNR=14.8*`
+     alert bhejta ha jo Ground Station waterfall display par plot hota ha."
+
+4. STANDALONE TEST:
+   ```bash
+   python -c "
+   import numpy as np
+   from comint.signal_detector import SignalDetector
+   sd = SignalDetector({'comint': {'fft_size': 8192, 'noise_margin_db': 10.0}})
+   # Generate test carrier @ +250 kHz
+   t = np.arange(8192) / 20e6
+   sig = np.exp(1j * 2 * np.pi * 250000 * t) + (np.random.normal(0, 0.1, 8192) + 1j * np.random.normal(0, 0.1, 8192))
+   candidates = sd.detect_signals(sig, 2400000000, 20000000)
+   print('Detected Signals:', candidates)
+   "
+   ```
+========================================================================================

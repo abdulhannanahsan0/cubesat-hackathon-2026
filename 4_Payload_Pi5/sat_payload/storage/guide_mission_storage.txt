@@ -1,0 +1,43 @@
+========================================================================================
+   📖 GUIDE: mission_storage.py — MicroSD Storage & Science Data Integrity Manager
+   Module: sat_payload/storage/mission_storage.py
+========================================================================================
+
+1. KYA KAAM KARTA HA YE MODULE? (CORE PURPOSE):
+   - Ye module Raspberry Pi 5 ke MicroSD card par structured mission directories maintain karta ha:
+     * `mission_data/optical/`: Still images (.jpg) + Companion Metadata (.json)
+     * `mission_data/video/`: Short video recordings (.mp4)
+     * `mission_data/thermal/`: Calibrated thermal grids (.npy) + Colormap renders (.jpg)
+     * `mission_data/comint_bursts/`: Event-triggered baseband bursts (.sigmf-data / .sigmf-meta)
+     * `mission_data/sweeps/`: Wideband stepped scan CSVs (.csv)
+     * `mission_data/reports/`: Mission scan summaries (.txt / .json)
+     * `mission_data/logs/`: Telemetry & system event logs (.csv)
+
+2. STRICT DATA INTEGRITY & EMERGENCY BUFFER POLICY:
+   - Storage $< 80\%$: Normal
+   - Storage $80\% - 90\%$: Warning in periodic telemetry
+   - Storage $> 92\%$: Video aur heavy baseband recordings block ho jati hain (Still images allowed)
+   - Storage $> 95\%$: Tamam captures block ho jatay hain (`STORAGE_CRITICAL`).
+   - Emergency Buffer (100 MB): Ye space strictly reserved rehti ha ta ke system logs aur final
+     mission status reports write hone say kabhi fail na hon.
+   - **STRICT POLICY: Raw mission science data kabhi bhi automatically delete nahi hoga!**
+
+3. COMPANION METADATA JSON:
+   - Har image / burst ke sath companion metadata file generate hoti ha (e.g. `OPT_20260822_143000_meta.json`).
+   - Is file mein capture parameters, exposure, temperature, aur attached mission telemetry store hoti ha.
+
+4. HANNAN (OBC TEAM) KE LIYE COORDINATION:
+   - "Hannan, jab MicroSD 95% reach kare to Pi 5 `STORAGE_CRITICAL` status ACK return karega."
+   - Ground Station GUI par MicroSD Storage Used % display widget hona chahiye.
+
+5. STANDALONE TEST:
+   ```bash
+   python -c "
+   from storage.mission_storage import MissionStorage
+   ms = MissionStorage({'system': {'base_data_dir': 'test_mission_data'}, 'storage': {}})
+   print('Storage Stats:', ms.get_storage_stats())
+   p = ms.get_timestamped_filepath('optical', '.jpg', 'OPT')
+   print('Sample Timestamped Path:', p)
+   "
+   ```
+========================================================================================
