@@ -1,3 +1,0 @@
-(fp_lib_table
-	(lib (name "CubeSat_3U_EM") (type "KiCad") (uri "${KIPRJMOD}/CubeSat_3U_EM.pretty") (options "") (descr "CubeSat 3U EM Board Footprints"))
-)
