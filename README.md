@@ -3,9 +3,9 @@
 [![Tests](https://github.com/abdulhannanahsan0/cubesat-avionics/actions/workflows/tests.yml/badge.svg)](https://github.com/abdulhannanahsan0/cubesat-avionics/actions/workflows/tests.yml)
 [![Firmware](https://github.com/abdulhannanahsan0/cubesat-avionics/actions/workflows/firmware.yml/badge.svg)](https://github.com/abdulhannanahsan0/cubesat-avionics/actions/workflows/firmware.yml)
 
-Firmware and ground software for a 3U CubeSat teaching kit at Resolve, UET Lahore. This is the code our team (Team NUST) submitted to the WSW 2026 RESOLVE Hackathon in October 2026, where we came 3rd. I worked at Resolve from June to September 2026, before the hackathon.
+Firmware and ground software for the 3U CubeSat we built from scratch at RESOLVE, UET Lahore, during my summer 2026 internship. This is the version our team (Team NUST) took to the WSW 2026 RESOLVE Hackathon in October 2026, where we came 3rd. The internship build it started from is in [cubesat-flatsat](https://github.com/abdulhannanahsan0/cubesat-flatsat).
 
-The kit has not flown. Everything here runs on a FlatSat on the bench, with the ground station on a laptop.
+The CubeSat has not flown. Everything here runs on a FlatSat on the bench, with the ground station on a laptop.
 
 <img src="docs/img/flatsat-bench.jpg" alt="FlatSat on the bench: ESP32 and Heltec radio on a breadboard, Pi 5 in a red case, camera, solar panels, battery pack, 3U structure behind" width="100%">
 
@@ -112,6 +112,6 @@ The sensors are two BNO055s (averaged), an MPU6500, a QMC5883L magnetometer, a B
 
 ## Who did what
 
-The base firmware, the payload service and the detector came with the Resolve kit. This repo is that code plus our changes for the hackathon, and [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) lists who owned each task.
+Nothing here came from a kit. The OBC firmware, radios, ground station and Pi payload service were built from scratch by our intern team at RESOLVE over the summer ([cubesat-flatsat](https://github.com/abdulhannanahsan0/cubesat-flatsat)). For the hackathon we moved the radios to ESP-NOW and added the task work. [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md) lists who owned each task; "existing code" there means our own summer code.
 
-My parts (Abdul Hannan) were the CCSDS/PUS-lite layer, data handling on the OBC, the LoRa link, the ground station, the KiCad schematic and the hardware wiring. Team-mates did the Pi 5 payload work, the CLTU generator (Task 4) and the body-to-NED sketch (Task 7). Everything else is shared team work or the kit's original code.
+My parts (Abdul Hannan) were the CCSDS/PUS-lite layer, data handling on the OBC, the LoRa link, the ground station, the KiCad schematic and the hardware wiring. Team-mates did the Pi 5 payload work, the CLTU generator (Task 4) and the body-to-NED sketch (Task 7). Everything else is shared team work.
