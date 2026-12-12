@@ -13,6 +13,9 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Install Python dependencies
+        run: pip install numpy pyserial pytest
+
       - name: CLTU generator unit tests (C++)
         run: |
           cmake -S 5_Ground_Station/Task04_CLTU_Generator/cltu_generator -B cltu_build -DCMAKE_BUILD_TYPE=Release
@@ -25,6 +28,4 @@ jobs:
 
       - name: Payload protocol and DOA tests
         working-directory: 4_Payload_Pi5/sat_payload
-        run: |
-          pip install numpy pyserial pytest
-          python3 -m pytest -q comms/test_protocol_v2.py comint/test_doa.py
+        run: python3 -m pytest -q comms/test_protocol_v2.py comint/test_doa.py
